@@ -199,11 +199,13 @@
   function planYearLife() {
     var rng = run.rng, q = [];
     q.push({ type: "divider", t: (2026 + run.y) + " · " + run.age + " 岁", sub: "在德国第 " + (run.y + 1) + " 年" });
-    var autos = L.autos.filter(function (a) { return !(a.once && run.used["a_" + a.id]) && lifeOk(a); });
+    /* A repeating event happens at most a.max times a life (default 3). */
+    var uc = run.useCount || {};
+    var autos = L.autos.filter(function (a) { return !(a.once && run.used["a_" + a.id]) && (uc[a.id] || 0) < (a.max || (a.once ? 1 : 3)) && lifeOk(a); });
     var nAuto = run.y === 0 ? 4 : 3 + (rng() < 0.5 ? 1 : 0);
     var picked = [];
     for (var i = 0; i < nAuto && autos.length; i++) {
-      var a = pickW(rng, autos, function (x) { return (x.w || 2) + (x.once ? 2 : 0); });
+      var a = pickW(rng, autos, function (x) { var u = (run.useCount && run.useCount[x.id]) || 0; return ((x.w || 2) + (x.once ? 2 : 0)) / (1 + u * 0.8); });
       autos.splice(autos.indexOf(a), 1);
       if (a.chance && rng() > a.chance(run)) continue;
       picked.push(a);
@@ -233,12 +235,12 @@
     var SEASON = L.season || {};
     q.slice(1).forEach(function (it) {
       var id = it.a ? it.a.id : it.c ? it.c.id : null;
-      it.mo = (id && SEASON[id]) || (it.mo0 || 1 + Math.floor(rng() * 11));
+      it.mon = (id && SEASON[id]) || 1 + Math.floor(rng() * 11);
     });
     var head = q.shift();
-    q.sort(function (a, b) { return a.mo - b.mo; });
+    q.sort(function (a, b) { return a.mon - b.mon; });
     q.unshift(head);
-    q.push({ type: "yearEnd", mo: 12 });
+    q.push({ type: "yearEnd", mon: 12 });
     run.queue = q;
   }
   function planNext() { if (run.mode === "life") planYearLife(); else planMonthYear(); }
@@ -425,7 +427,7 @@
     if (run.ended) return;
     var it = run.queue.shift();
     if (!it) { planNext(); it = run.queue.shift(); }
-    if (it.mo) run.lifeMonth = it.mo;
+    if (it.mon) run.lifeMonth = it.mon;
     if (it.type === "divider") { addLine({ divider: true, t: it.t, sub: it.sub }); if (!clock.ff) tone([523], 0.06, "sine"); }
     else if (it.type === "moment") { var r0 = applyFx(it.mo.fx || {}); addLine({ ic: it.mo.ic, moment: true, t: it.mo.t, fx: r0.fx, note: r0.note }); }
     else if (it.type === "auto") autoYear(it.ev);
@@ -513,7 +515,13 @@
   function autoLife(a) {
     if (a.once) run.used["a_" + a.id] = 1;
     if (a.pre) a.pre(run, run.rng);
-    var t = typeof a.t === "function" ? a.t(run) : a.t;
+    /* Repeating events rotate through text variants (LIFE.variants) and get rarer each time they happen. */
+    run.useCount = run.useCount || {}; run.tOff = run.tOff || {};
+    var tv = [a.t].concat((L.variants && L.variants[a.id]) || []), u = run.useCount[a.id] || 0;
+    if (!u) run.tOff[a.id] = Math.floor(run.rng() * tv.length);
+    run.useCount[a.id] = u + 1;
+    var tt = tv[(u + run.tOff[a.id]) % tv.length];
+    var t = typeof tt === "function" ? tt(run) : tt;
     var fx = typeof a.fx === "function" ? a.fx(run) : a.fx;
     var res = applyFx(fx || {});
     (a.set || []).forEach(function (f) { run.f[f] = true; });
