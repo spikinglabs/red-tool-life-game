@@ -130,7 +130,7 @@
       mode: mode, code: code, rng: rng, role: role, city: city, trait: trait, name: name, friend: friend, perks: perks,
       legacy: legacy, s: s, start: copy(s), f: {}, used: {}, usedMoments: {}, month: 1, queue: [],
       pits: 0, tips: [], monthMood: [], monthStart: copy(s), laoganma: false, ended: null, ms: [], decisions: 0,
-      hist: [], raise: 0, loan: 0, loan0: 0, refund: 0, tot: { gross: 0, tax: 0, sv: 0, housing: 0, living: 0, kids: 0, save: 0 }
+      hist: [], own: { car: 0, bike: 0, ev: 0 }, lic: rng() < 0.55 ? "cn" : "none", raise: 0, loan: 0, loan0: 0, refund: 0, tot: { gross: 0, tax: 0, sv: 0, housing: 0, living: 0, kids: 0, save: 0 }
     };
     if (mode === "life") {
       var st = L.start[role.id];
@@ -157,6 +157,7 @@
     if (run.used[ev.id]) return false;
     if (m < ev.when[0] || m > ev.when[1]) return false;
     if (ev.who && !has(ev.who, run.role.id)) return false;
+    if (ev.cond && !ev.cond(run)) return false;
     if (ev.need) for (var i = 0; i < ev.need.length; i++) if (!run.f[ev.need[i]]) return false;
     return true;
   }
@@ -221,14 +222,15 @@
       var u = run.used["c_" + c.id];
       return (!u || (c.every && run.y + 1 - u >= c.every)) && lifeOk(c);
     });
-    var forced = ch.filter(function (c) { return c.force; });
-    var pool = ch.filter(function (c) { return !c.force; });
+    var isF = function (c) { return typeof c.force === "function" ? lifeOk({ cond: c.force }) : c.force; };
+    var forced = ch.filter(isF);
     var cs = [];
     if (forced.length) cs.push(forced[0]);
+    var pool = ch.filter(function (c) { return c !== cs[0]; });
     var want = cs.length ? (rng() < 0.35 ? 1 : 0) : (rng() < 0.3 ? 2 : 1);
     for (var j = 0; j < pool.length * 2 && want > 0 && pool.length; j++) {
       var k = Math.floor(rng() * pool.length);
-      if (rng() < (pool[k].chance || 0.5)) { cs.push(pool[k]); pool.splice(k, 1); want--; }
+      if (rng() < ((typeof pool[k].chance === "function" ? pool[k].chance(run) : pool[k].chance) || 0.5)) { cs.push(pool[k]); pool.splice(k, 1); want--; }
     }
     cs.forEach(function (c) { q.push({ type: "ldecide", c: c }); });
     /* Give every line of the year a month, seasonal ones where they belong, and play them in order. */
@@ -292,6 +294,7 @@
     if (run.mode === "life") {
       var parts = [L.stName[run.st] || "", L.jobName[run.job]];
       if (run.home === "own") parts.push("有房");
+      parts = parts.concat(L.assetList(run));
       if (run.partner) parts.push("有 TA");
       if (run.kids.length) parts.push(run.kids.filter(function (k) { return k >= 0; }).length + " 个孩子");
       return '<div class="lifebar"><b>' + (2026 + run.y) + "</b><span>" + (run.lifeMonth || 1) + " 月 · " + run.age + " 岁 · 第 " + (run.y + 1) + " 年</span><i>" + esc(parts.join(" · ")) + "</i></div>";
@@ -367,6 +370,7 @@
       '<nav class="ctl"><button data-act="pause" id="pauseBtn" aria-label="暂停">❚❚</button>' +
       '<button data-act="speed" id="speedBtn"><b>' + SPEEDS[clock.speed].k + "</b><small>速度</small></button>" +
       '<button data-act="skip" id="skipBtn"><b>⏭</b><small>下个抉择</small></button>' +
+      (run.mode === "life" ? '<button data-act="stop" id="stopBtn"><b>🏁</b><small>到此为止</small></button>' : "") +
       '<button data-act="sound" class="sound2">' + (sound.on ? "♪" : "♪̸") + "<small>声音</small></button></nav>", "s-play");
     refreshHud();
   }
@@ -537,16 +541,31 @@
     run.waiting = true;
     run.curC = c;
     var g = G.groups[c.g || "life"];
-    var opts = c.opts.map(function (o, i) {
-      if (o.need && !o.need(run)) return "";
-      return '<button class="choice" data-act="pick" data-i="' + i + '"><span>' + esc(o.t) + "</span><i>→</i></button>";
+    /* c.show: draw that many options from the pool, skipping ones already picked before (o.once) and ones that do not fit now. */
+    run.picked = run.picked || {};
+    var ok = c.opts.map(function (o, i) { return i; }).filter(function (i) {
+      var o = c.opts[i];
+      return !(o.need && !o.need(run)) && !(o.once && run.picked[c.id + ":" + i]);
+    });
+    if (c.show && ok.length > c.show) {
+      for (var k = ok.length - 1; k > 0; k--) { var j = Math.floor(run.rng() * (k + 1)); var tmp = ok[k]; ok[k] = ok[j]; ok[j] = tmp; }
+      var keep = c.opts.map(function (o, i) { return i; }).filter(function (i) { return c.opts[i].always && ok.indexOf(i) >= 0; });
+      ok = keep.concat(ok.filter(function (i) { return keep.indexOf(i) < 0; })).slice(0, c.show).sort(function (a, b) { return a - b; });
+    }
+    var opts = ok.map(function (i) {
+      var o = c.opts[i];
+      return '<button class="choice" data-act="pick" data-i="' + i + '"><span>' + esc(typeof o.t === "function" ? o.t(run) : o.t) + "</span><i>→</i></button>";
     }).join("");
-    openSheet(g, c.ic, c.title, c.text, opts);
+    var tx = typeof c.text === "function" ? c.text(run) : c.text;
+    var ti = typeof c.title === "function" ? c.title(run) : c.title;
+    openSheet(g, c.ic, ti, tx, opts);
   }
   function chooseLife(i) {
     var c = run.curC, o = c.opts[i];
     closeSheet();
     run.used["c_" + c.id] = run.y + 1;
+    run.picked = run.picked || {}; run.picked[c.id + ":" + i] = run.y + 1;
+    (run.pickLog = run.pickLog || []).push({ y: run.y, c: c.id, t: typeof o.t === "function" ? o.t(run) : o.t });
     var res = applyFx((typeof o.fx === "function" ? o.fx(run) : o.fx) || {});
     (o.set || []).forEach(function (f) { run.f[f] = true; });
     var t = o.r;
@@ -554,7 +573,7 @@
     if (o.leave) run.leave = o.leave;
     run.decisions++;
     noteTip("c_" + c.id, c.tip);
-    addLine({ g: c.g, ic: c.ic, title: c.title, pick: o.t, t: t, fx: res.fx, note: res.note, tip: c.tip, choice: true });
+    addLine({ g: c.g, ic: c.ic, title: typeof c.title === "function" ? c.title(run) : c.title, pick: typeof o.t === "function" ? o.t(run) : o.t, t: typeof t === "function" ? t(run) : t, fx: res.fx, note: res.note, tip: c.tip, choice: true });
     ((res.fx.h || 0) < 0 ? sfx.bad : sfx.good)();
     milestones();
     refreshHud();
@@ -807,6 +826,11 @@
       var ok = run.mode === "life" ? list[i].test(run) : list[i].test(run.s, run.f, run.role.id, run.start);
       if (ok) { e = list[i]; break; }
     }
+    if (e.id === "l_now") {
+      var have = [run.home === "own" ? "有了自己的房子" : run.home === "wg" ? "还住在 WG" : "租着房"].concat(L.assetList(run).map(function (x) { return x === "有车" ? "有一辆车" : x === "自行车" ? "有一辆自行车" : x === "德国驾照" ? "拿了德国驾照" : x; }));
+      if (run.partner) have.push("身边有 TA"); if (run.kids.length) have.push(run.kids.length + " 个孩子");
+      e = { id: e.id, g: e.g, name: run.age + " 岁，还在路上", c: (run.y ? "在德国 " + run.y + " 年多，" : "来德国还不到一年，") + L.jobName[run.job] + "，" + have.join("，") + "。后面的故事，下次接着写。" };
+    }
     run.ended = e;
     sfx.end(); buzz("medium");
     if (!has(store.data.endings, e.id)) store.data.endings.push(e.id);
@@ -874,7 +898,7 @@
     var who = run.role.icon + " " + run.name + " · " + run.role.name + " · " + run.city.k;
     if (life) who += " · " + run.age + " 岁";
     txt(who, 72, 570, 34, 700, "#17191b");
-    var sub = life ? [L.stName[run.st], L.jobName[run.job], run.home === "own" ? "有房" : "租房", run.partner ? "有 TA" : "单身", run.kids.length ? run.kids.length + " 个孩子" : ""].filter(Boolean).join(" · ")
+    var sub = life ? [L.stName[run.st], L.jobName[run.job], run.home === "own" ? "有房" : "租房"].concat(L.assetList(run)).concat([run.partner ? "有 TA" : "单身", run.kids.length ? run.kids.length + " 个孩子" : ""]).filter(Boolean).join(" · ")
       : "锦囊：" + run.perks.map(function (id) { return G.perks.filter(function (p) { return p.id === id; })[0].name; }).join("、") + "  ·  " + run.trait.k;
     txt(sub, 72, 618, 28, 400, "#5b6066");
     var y = 670;
@@ -990,6 +1014,13 @@
     if (a === "pause") { clock.paused = !clock.paused; updateCtl(); sfx.tap(); if (clock.paused) stopClock(); else schedule(); return; }
     if (a === "speed") { clock.speed = (clock.speed + 1) % SPEEDS.length; updateCtl(); sfx.tap(); if (!clock.paused) schedule(); return; }
     if (a === "skip") { if (run.waiting) return; sfx.tap(); clock.paused = false; clock.ff = true; updateCtl(); return schedule(); }
+    if (a === "stop") {
+      if (!run || run.ended) return;
+      /* First tap asks, second tap within 3 s ends the life here and shows the summary. */
+      if (!b.getAttribute("data-sure")) { b.setAttribute("data-sure", "1"); b.innerHTML = "<b>🏁</b><small>再点结束</small>"; sfx.tap();
+        setTimeout(function () { if (b.isConnected) { b.removeAttribute("data-sure"); b.innerHTML = "<b>🏁</b><small>到此为止</small>"; } }, 3000); return; }
+      run.stopEarly = true; run.ms.push({ y: run.y, t: "先玩到这" }); closeSheet(); run.waiting = false; run.ended = "pending"; stopClock(); return ending();
+    }
     if (a === "save") return saveCard();
     if (a === "post") return postCard();
   });

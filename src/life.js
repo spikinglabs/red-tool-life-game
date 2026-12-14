@@ -205,7 +205,7 @@ LIFE.choices = [
     tip: { k: "Verein", t: "德国有几十万个 Verein（协会、俱乐部），运动、合唱、园艺都有，会费通常不贵，是认识本地人最自然的地方。" } },
 
   { id: "sabbatical", ic: "🏝️", g: "life", cond: function (S) { return S.age >= 40 && S.age <= 55 && S.job >= 2 && !S.f.sabAsked; }, chance: 0.3,
-    title: "想停一停", text: "某个周一早上，你坐在车里，不想下车去上班。",
+    title: "想停一停", text: "某个周一早上，你站在公司楼下，不想进去上班。",
     opts: [
       { t: "申请休半年假", fx: { m: -12000, h: 25, b: 12 }, set: ["sabAsked"], r: "你骑车穿过了半个欧洲。" },
       { t: "报个课，学点新东西", fx: { h: 8, d: 3, m: -1500 }, set: ["sabAsked"], r: "你学会了做陶艺，家里的碗都是你烧的。" },
@@ -322,6 +322,7 @@ LIFE.autos = [
 
 /* ---------- endings ---------- */
 LIFE.endings = [
+  { id: "l_now", g: "B", name: "人生进行中", c: "玩家按下了「到此为止」。结局卡写的是那一刻的自己：几岁、在德国第几年、有什么。", test: function (S) { return S.stopEarly; } },
   { id: "l_broke", g: "C", name: "钱包先回国了", c: "存款见底，先回国缓一缓。德国不会跑。", test: function (S) { return S.s.m < 0; } },
   { id: "l_rest", g: "C", name: "回家充个电", c: "撑不住的时候先照顾好自己。这不是失败，是休息。", test: function (S) { return S.s.h <= 0 || S.leave === "rest"; } },
   { id: "l_sick", g: "C", name: "身体先叫停了", c: "身体亮了红灯，先回家好好养着。健康比什么都重要。", test: function (S) { return S.s.b <= 0; } },
@@ -616,7 +617,7 @@ LIFE.choices = LIFE.choices.concat([
     opts: [
       { t: "附近的游乐场，免费", fx: { h: 3, b: 3, n: 2 }, r: "沙坑、秋千、滑梯轮了三遍。你和旁边的家长聊成了朋友。" },
       { t: "城里最有名的那个地方", fx: { m: -45, h: 6 }, r: "", fn: function (S) { return (LIFE.kidSpots[S.city.k] || "去了城里的动物园，孩子回家画了一晚上长颈鹿") + "。"; } },
-      { t: "去郊外的农场", fx: { m: -20, h: 5, b: 2 }, r: "摸了小羊，在农场小店买了鸡蛋，回来的路上孩子在车里睡着了。" },
+      { t: "去郊外的农场", fx: { m: -20, h: 5, b: 2 }, r: function (S) { return "摸了小羊，在农场小店买了鸡蛋，回来的路上孩子在" + (S.own && S.own.car ? "车里" : "火车上") + "睡着了。"; } },
       { t: "在家休息一天", fx: { h: -2, b: 2 }, r: "孩子把沙发垫搭成了城堡，你在城堡里睡了个午觉。" }
     ],
     tip: { k: "带娃去处", t: "很多城市的游乐场、公园和图书馆活动都免费。想找附近的游乐场、农场、室内乐园和这周末的亲子活动，可以在小红书搜「小鹿出游」。" } },
@@ -837,4 +838,260 @@ LIFE.choices = LIFE.choices.concat([
       { t: "搬去汉堡", need: function (S) { return S.city.k !== "汉堡"; }, fx: { m: -2500, n: -8, h: 2 }, r: "你开始习惯毛毛雨和港口的汽笛声。", fn: function (S) { S.city = GAME.cities.filter(function (c) { return c.k === "汉堡"; })[0] || S.city; } },
       { t: "留在这里", fx: { n: 3, h: 1 }, r: "你决定留下。这里已经是你的家了。" }
     ] }
+]);
+
+/* ---------- v7: repeating choices draw `show` options from a bigger pool each time.
+   Options can need a situation, can be picked only once (once: 1), and leave flags that later events pick up. ---------- */
+function picked(S, cid) { var n = 0; for (var k in (S.picked || {})) if (k.indexOf(cid + ":") === 0) n++; return n; }
+LIFE.override = {
+  kurs: { id: "kurs", ic: "🧑‍🏫", g: "people", cond: function (S) { return S.job >= 2; }, every: 4, chance: 0.45, show: 3,
+    title: "五天的进修假",
+    text: function (S) {
+      if (S.f.skillData) return "人事又提醒你用进修假了。上次学的数据分析已经天天在用，这次想往哪儿走？";
+      if (S.f.firstAid) return "又到了申请进修假的时候。抽屉里那个急救包还在，这回想学点别的。";
+      return "人事说今年你还有五天进修假，课自己挑，公司报销。";
+    },
+    opts: [
+      { t: "学数据分析", once: 1, fx: { m: -300, h: -1 }, set: ["skillData"], r: "Excel 透视表之后，你学会了 Python。", fn: function (S) { S.promo = (S.promo || 0) + 0.08; } },
+      { t: "进阶：机器学习入门", once: 1, need: function (S) { return S.f.skillData; }, fx: { h: -2, d: 1 }, set: ["skillML"], r: "你第一次训练出一个能用的模型，预测下个月的仓库库存。", fn: function (S) { S.promo = (S.promo || 0) + 0.1; } },
+      { t: "德语 C1 强化班", need: function (S) { return S.s.d < 80; }, fx: { d: 7, m: -200, h: -2 }, set: ["deC1"], r: "五天全德语，第五天你开始用德语自言自语。" },
+      { t: "急救员培训", once: 1, fx: { b: 2, n: 3, h: 2 }, set: ["firstAid"], r: "你成了办公室的急救员，抽屉里多了一个急救包。" },
+      { t: "项目管理认证", once: 1, need: function (S) { return S.job >= 3; }, fx: { h: -3, m: -400 }, set: ["pm"], r: "考试那天你画了一张巨大的甘特图，考官说很少见这么认真的。", fn: function (S) { S.promo = (S.promo || 0) + 0.1; } },
+      { t: "学用 AI 工具", once: 1, fx: { h: 1 }, set: ["ai"], r: "你学会了让 AI 帮你写会议纪要。第一次用时它把你的名字写成了「Herr Tee」。" },
+      { t: "北海边的写作营", once: 1, fx: { h: 8, m: -500 }, set: ["writer"], r: "五天里你写完了一篇关于第一年在德国的短文，海风把稿纸吹走了两次。" },
+      { t: "木工入门", once: 1, need: function (S) { return S.home !== "wg"; }, fx: { h: 5, m: -350 }, set: ["diy"], r: "你做的第一个小板凳有点晃，但你每天都坐。" },
+      { t: "给带娃父母的时间管理课", need: function (S) { return S.kids.length > 0; }, fx: { h: 5 }, r: "老师说：「先把自己的时间排进日历。」你把周四晚上写上了「我」。" }
+    ],
+    tip: { k: "进修假", t: "大多数联邦州有 Bildungsurlaub，一般每年 5 个工作日带薪进修，巴伐利亚和萨克森没有。要提前向公司申请，课程要经过认可。" } },
+
+  vacation: { id: "vacation", ic: "🏖️", g: "life", cond: function (S) { return S.y >= 1 && S.job >= 1; }, every: 3, chance: 0.6, show: 3,
+    title: "今年的年假怎么过",
+    text: function (S) { return S.f.parTrip && S.par < 80 ? "爸妈还在念叨上次一起坐火车游欧洲的事。今年的年假，你打算怎么过？" : "同事三月就把八月的假请好了。你的日历还是一片空白。"; },
+    opts: [
+      { t: "回国三周", fx: { m: -2500, h: 8, n: -2 }, r: "吃遍了想念的馆子，回来胖了三公斤。" },
+      { t: "去南欧的海边", fx: { m: -1800, h: 10, b: 3 }, r: "晒黑了，同事说你终于像休过假的人了。" },
+      { t: "在家躺两周", fx: { h: 5, b: 2 }, r: "睡到自然醒，阳台上的番茄红了。" },
+      { t: "不休了，攒着", fx: { m: 300, h: -6, b: -3 }, r: "年底 HR 提醒你，假期快过期了。" },
+      { t: "接爸妈来，一起坐火车游欧洲", once: 1, need: function (S) { return S.par < 75 && S.st !== "seek"; }, fx: { m: -4500, h: 12, d: 1 }, set: ["parTrip"], r: "爸爸在威尼斯迷了路，妈妈在巴黎买了一条丝巾。回来后他们给每个亲戚都看了照片。" },
+      { t: "阿尔卑斯山徒步一周", fx: { m: -900, b: 8, h: 7 }, set: ["hiker"], r: "住山间小屋，睡上下铺，早上五点被牛铃叫醒。" },
+      { t: "开车环游黑森林", need: function (S) { return S.f.car; }, fx: { m: -1200, h: 7 }, r: "你在一个小镇吃到了正宗的黑森林蛋糕，奶油比蛋糕还多。" },
+      { t: "带娃去农场度假", need: function (S) { return kidIn(S, 2, 12); }, fx: { m: -1100, h: 9, b: 3 }, r: "孩子每天早上帮忙喂鸡，晚上倒头就睡。你也是。" },
+      { t: "去看已经回国的老朋友", need: function (S) { return S.useCount && S.useCount.friendLeaves; }, fx: { m: -2000, h: 9, n: 3 }, r: "你们在老家的大排档坐到凌晨，像回到了刚到德国的那年。" },
+      { t: "北海小岛骑车", fx: { m: -700, b: 5, h: 6 }, r: "岛上没有汽车，风大到骑车像在爬坡。晚上的海鲜很新鲜。" }
+    ],
+    tip: { k: "年假", t: "法律规定每周上五天班的人每年至少有 20 天带薪年假，很多公司给 25 到 30 天。没休完的假一般当年作废，有特殊原因才能顺延到第二年 3 月 31 日前。" } },
+
+  credit: { id: "credit", ic: "🗂️", g: "people", cond: function (S) { return S.job >= 2; }, every: 6, chance: 0.4, show: 3,
+    title: "功劳被抢了",
+    text: function (S) { return picked(S, "credit") ? "又来了。这次是另一个同事，在全组面前把你的方案讲成了 TA 的主意。上次的经验还记得吗？" : "你做了三个月的方案，同事在会上讲成了自己的主意。"; },
+    opts: [
+      { t: "会后单独找 TA 聊", fx: { n: 3, h: -2 }, r: "TA 有点尴尬，下次汇报时提了你的名字。" },
+      { t: "在下次会上用德语讲清楚", need: function (S) { return S.s.d >= 50; }, fx: { n: 4, h: 3 }, r: "你把时间线讲得一清二楚。老板记住你了。", fn: function (S) { S.promo = (S.promo || 0) + 0.08; } },
+      { t: "算了，不想惹事", fx: { h: -5 }, r: "那个周末你吃了一整盒冰淇淋。" },
+      { t: "在周报里写清楚每一步", fx: { d: 2, n: 1 }, set: ["weekly"], r: "从此你的周报比谁都详细。老板开始转发你的周报当模板。" },
+      { t: "约老板一对一聊", need: function (S) { return S.s.n >= 40; }, fx: { n: 2, h: 2 }, r: "老板听完点点头：「我知道是你做的。」你松了一口气。", fn: function (S) { S.promo = (S.promo || 0) + 0.05; } },
+      { t: "用项目工具把分工全记下来", need: function (S) { return S.f.pm; }, fx: { n: 4, h: 2 }, r: "考证时学的那套派上了用场：每张卡片都写着负责人。没人再抢得走。" },
+      { t: "下次主动请 TA 一起署名", fx: { n: 6, h: -1 }, r: "你们后来成了搭档。TA 说欠你一顿饭，现在已经欠了五顿。" }
+    ] },
+
+  headhunt: { id: "headhunt", ic: "📞", g: "money", cond: function (S) { return S.job >= 3 && S.worked >= 2; }, every: 5, chance: 0.4, show: 3,
+    title: "猎头打来电话",
+    text: function (S) { return S.f.jumped ? "又一个猎头。上次跳槽后你已经干满了两年，对方开的条件比上次还好。" : "另一个城市的公司，工资高 20%，要尽快答复。"; },
+    opts: [
+      { t: "跳！", fx: { n: -6, h: -3, m: -1500 }, set: ["jumped"], r: "新公司，新同事，又是一次搬家。工资涨了 15%。", fn: function (S) { S.worked = 0; S.raise = (S.raise || 0) + 0.15; } },
+      { t: "拿 offer 跟老板谈涨薪", need: function (S) { return S.s.d >= 40 || S.s.n >= 50; }, fx: { h: 2 }, r: "老板沉默了五秒，然后说「我们看看」。下个月工资涨了 6%。", fn: function (S) { S.raise = (S.raise || 0) + 0.06; } },
+      { t: "留下，现在挺好", fx: { h: 4 }, r: "你挂了电话，去茶水间泡了杯茶。" },
+      { t: "去创业公司，拿期权", once: 1, fx: { h: 3, n: 2 }, set: ["options"], r: "工资没涨多少，但你拿到了一份期权协议，和一个会议室里的懒人沙发。", fn: function (S) { S.worked = 0; S.optY = S.y; S.raise = (S.raise || 0) + 0.03; } },
+      { t: "只接受全远程", once: 1, need: function (S) { return S.s.d >= 40 || S.job >= 4; }, fx: { h: 5, n: -3 }, set: ["remote"], r: "对方同意了。你的通勤时间从一小时变成了从卧室走到书房的二十步。", fn: function (S) { S.worked = 0; S.raise = (S.raise || 0) + 0.08; } },
+      { t: "去一家大公司", fx: { h: -2, n: 2 }, set: ["jumped"], r: "大楼有十二层，食堂有四个窗口。你的工位号是 7.214。", fn: function (S) { S.worked = 0; S.raise = (S.raise || 0) + 0.1; } }
+    ] },
+
+  kidHobby: { id: "kidHobby", ic: "⚽", g: "people", cond: function (S) { return kidIn(S, 6, 13); }, every: 3, chance: 0.6, show: 4,
+    title: "孩子周末学什么",
+    text: function (S) { return S.f.kidSport || S.f.kidMusic || S.f.kidCode ? "新学期了，孩子说想换点新花样，也可能继续学下去。" : "同学们周六都有安排。孩子问你：「我能学点什么？」"; },
+    opts: [
+      { t: "去 Verein 踢球", fx: { m: -200, n: 5, h: 2 }, set: ["kidSport"], r: "每周六你站在场边喊加油，和其他家长成了朋友。" },
+      { t: "学钢琴", fx: { m: -1400, h: -1 }, set: ["kidMusic"], r: "家里每天傍晚响起同一首练习曲。" },
+      { t: "周末中文学校", fx: { m: -500, h: -2 }, set: ["zhWeekend"], r: "孩子抱怨周六不能睡懒觉，但写会了自己的中文名字。" },
+      { t: "什么都不报，自己玩", fx: { h: 4 }, r: "孩子在院子里挖了一个坑，说是在找恐龙。" },
+      { t: "游泳队", need: function (S) { return S.used && S.used.a_seepferd; }, fx: { m: -300, b: 2, h: 2 }, set: ["kidSport"], r: "拿到小海马徽章之后，孩子要去游泳队。每周三晚上你闻起来都是氯水味。" },
+      { t: "儿童编程营", need: function (S) { return kidIn(S, 9, 13); }, fx: { m: -450, d: 1 }, set: ["kidCode"], r: function (S) { return S.f.skillData ? "孩子写了一个小游戏。你看了代码，比你当年进修课上写的还整齐。" : "孩子写了一个会跳的小人，给全家演示了十遍。"; } },
+      { t: "童子军 Pfadfinder", fx: { m: -150, n: 3, b: 2 }, set: ["kidScout"], r: "孩子学会了打绳结和生火，回家后要求在阳台上搭帐篷。" },
+      { t: "跟爷爷奶奶视频学书法", need: function (S) { return S.par < 85; }, fx: { h: 5, m: -30 }, set: ["kidCalli"], r: "每周日早上，屏幕那头的爷爷奶奶比孩子还认真。" },
+      { t: "儿童剧团", fx: { m: -250, d: 2, h: 3 }, set: ["kidStage"], r: "孩子在圣诞剧里演一棵树。全场最认真的一棵树。" }
+    ] },
+
+  hobby: { id: "hobby", ic: "🎨", g: "life", cond: function (S) { return S.y >= 2; }, every: 7, chance: 0.4, show: 3,
+    title: "下班后学点什么？",
+    text: function (S) { return S.f.hobbyPhoto || S.f.choir || S.f.climb ? "Volkshochschule 的新课表又来了。你上次报的课还在坚持，要不要再加一门？" : "Volkshochschule 的新课表出来了，从陶艺到意大利语都有，价格很便宜。"; },
+    opts: [
+      { t: "陶艺课", fx: { m: -150, h: 6 }, r: "你做的第一个碗是歪的，但你每天都用它吃饭。" },
+      { t: "合唱团", fx: { m: -60, n: 5, d: 3, h: 4 }, set: ["choir"], r: "你在圣诞音乐会上唱了一首德语歌，没跑调。" },
+      { t: "攀岩", fx: { m: -200, b: 6, n: 3 }, set: ["climb"], r: "你的手臂酸了一周，但第一次登顶时大喊了一声。" },
+      { t: "摄影", fx: { m: -500, h: 5 }, set: ["hobbyPhoto"], r: "你买了一台二手相机，开始拍城里的老门牌。" },
+      { t: "意大利语", fx: { m: -120, h: 3 }, r: "你学会了在意大利餐馆点菜。服务员用德语回答了你。" },
+      { t: "在 VHS 教中文", once: 1, need: function (S) { return S.s.d >= 50; }, fx: { m: 600, n: 6, h: 4 }, set: ["teachZh"], r: "第一节课来了 14 个学生，有一位 70 岁的老先生说想读懂唐诗。" },
+      { t: "社区花园", need: function (S) { return S.home !== "own"; }, fx: { b: 4, n: 4, h: 4 }, set: ["gardenClub"], r: "你分到了一小块地，种了小葱和豆角。邻居们都来问这是什么菜。" },
+      { t: "学萨克斯", fx: { m: -700, h: 4, n: -1 }, r: "楼下邻居送来一张纸条：「练得越来越好了。」你不确定这是不是夸奖。" }
+    ],
+    tip: { k: "Volkshochschule", t: "各城市的 Volkshochschule（VHS，成人教育中心）有很多便宜的兴趣课和语言课，很多也开融合课。" } },
+
+  neighbor: { id: "neighbor", ic: "🚪", g: "people", cond: function (S) { return S.y >= 1; }, every: 6, chance: 0.4, show: 3,
+    title: function (S) { return S.f.neighborFriend ? "邻居又来敲门了" : "楼下邻居的纸条"; },
+    text: function (S) { return S.f.neighborFriend ? "楼下的邻居站在门口：「周六院子里有个小聚会，你们来吗？能带点饺子吗？」" : "门上贴了一张纸条：「晚上十点以后请不要用洗衣机。」"; },
+    opts: [
+      { t: "送一盒巧克力，道歉", fx: { m: -10, n: 4, d: 1 }, r: "邻居后来帮你收了好几次快递。" },
+      { t: "敲门，一起喝杯咖啡", need: function (S) { return S.s.d >= 35; }, fx: { n: 7, d: 2 }, set: ["neighborFriend"], r: "原来 TA 早上五点要上班。你们聊了一小时。" },
+      { t: "当没看见", fx: { n: -4, h: -2 }, r: "楼道里碰见时，空气都是冷的。" },
+      { t: "写一张更礼貌的回信贴回去", fx: { d: 3, n: 2 }, r: "你查了半小时词典写了三行字。第二天纸条下面多了一个笑脸。" },
+      { t: "请邻居来家里吃饺子", need: function (S) { return S.s.n >= 30 || S.f.neighborFriend; }, fx: { m: -30, n: 8, h: 4 }, set: ["neighborFriend"], r: "邻居一口气吃了二十个，临走问能不能学包。" },
+      { t: "带一盘饺子去院子聚会", need: function (S) { return S.f.neighborFriend; }, fx: { n: 6, h: 5, d: 2 }, r: "饺子十分钟就没了。你认识了整栋楼的人，连三楼那只猫的名字都知道了。" }
+    ],
+    tip: { k: "安静时间", t: "很多房子的 Hausordnung 规定晚上 22 点到早上 6 点、以及周日要安静。具体看你的租房合同和楼里的规定。" } },
+
+  invite: { id: "invite", ic: "🍽️", g: "people", cond: function (S) { return S.y >= 1; }, every: 5, chance: 0.5, show: 3,
+    title: "邀请同事来家里吃饭？",
+    text: function (S) { return picked(S, "invite") ? "上次请客之后，同事们一直问你下次什么时候。" : "同事说很想尝尝「真正的中国菜」。"; },
+    opts: [
+      { t: "做一桌八个菜", fx: { m: -120, n: 8, h: 3, b: -1 }, r: "你忙了一整天。他们吃到最后一粒米，还要了菜谱。" },
+      { t: "一起包饺子", fx: { m: -40, n: 6, h: 5 }, r: "饺子什么形状都有，有一个像小船，被所有人拍了照。" },
+      { t: "去中餐馆", fx: { m: -150, n: 3 }, r: "你点了一桌菜单上没有的菜。同事说这是他们吃过最好吃的中餐。" },
+      { t: "火锅局", fx: { m: -80, n: 7, h: 4 }, r: "同事第一次吃毛肚，表情从害怕到惊喜只用了五秒。" },
+      { t: "阳台烧烤，换他们教你做德国菜", fx: { m: -60, n: 5, d: 3 }, r: "你学会了做土豆沙拉，每家的做法都不一样，大家争了一晚上。" },
+      { t: "带孩子的周末下午茶", need: function (S) { return kidIn(S, 2, 12); }, fx: { m: -40, n: 6, h: 3 }, r: "孩子们在客厅搭了一个纸箱城堡，大人们在厨房聊到天黑。" }
+    ] }
+};
+LIFE.choices = LIFE.choices.map(function (c) { return LIFE.override[c.id] || c; });
+
+/* Later events that remember those choices. */
+LIFE.autos = LIFE.autos.concat([
+  { id: "dataUse", once: 1, ic: "📊", g: "money", cond: function (S) { return S.f.skillData && S.job >= 2; }, t: "你用进修时学的 Python 写了个小脚本，把每月报表从两天缩到半小时。老板问你是怎么做到的。", fx: { h: 4, n: 3 }, fn: function (S) { S.promo = (S.promo || 0) + 0.08; } },
+  { id: "mlUse", once: 1, ic: "🤖", g: "money", cond: function (S) { return S.f.skillML; }, t: "你做的库存预测模型上线了，仓库少压了一大批货。你的名字第一次出现在了公司通讯里。", fx: { h: 5, n: 5 } },
+  { id: "aiUse", once: 1, ic: "✨", g: "life", cond: function (S) { return S.f.ai; }, t: "AI 工具帮你把周报从两小时缩到二十分钟。省下的时间你拿去和同事喝咖啡了。", fx: { h: 3, n: 2 } },
+  { id: "firstAidUse", once: 1, ic: "⛑️", g: "people", cond: function (S) { return S.f.firstAid; }, t: "地铁站有人突然晕倒。你第一个蹲下去检查呼吸、让旁边的人打 112。急救课没白上。", fx: { h: 6, n: 4 },
+    tip: { k: "急救电话", t: "急救和消防打 112，警察打 110。值班医生（不紧急但看病）打 116 117。" } },
+  { id: "pmUse", once: 1, ic: "📌", g: "people", cond: function (S) { return S.f.pm && S.job >= 3; }, t: "项目按时上线，你画的那张甘特图被别的组借去当了模板。", fx: { n: 5, h: 3 } },
+  { id: "writerPub", once: 1, ic: "📰", g: "people", cond: function (S) { return S.f.writer && S.s.d >= 45; }, t: "写作营里写的那篇短文，你翻译成德语投给了城市杂志。居然登出来了，稿费 80 欧。", fx: { h: 8, n: 4, m: 80, d: 2 } },
+  { id: "diyShelf", once: 1, ic: "🪚", g: "life", cond: function (S) { return S.f.diy; }, t: "你自己做了一个书架，木工课老师来看了说：「专业的。」那个晃的小板凳也修好了。", fx: { h: 5, m: -120 } },
+  { id: "parTripMemory", once: 1, ic: "🖼️", g: "people", cond: function (S) { return S.f.parTrip && S.par >= 72; }, t: "视频里，妈妈把那年游欧洲的照片做成了相册，摆在客厅最显眼的地方。", fx: { h: 6 } },
+  { id: "optionsEnd", once: 1, ic: "🎲", g: "money", cond: function (S) { return S.f.options && S.y - (S.optY || 0) >= 4; }, t: function (S) { return S.optY % 2 ? "创业公司被一家大公司收购了。期权换成了一笔钱，你请全组吃了一顿饭。" : "创业公司没撑住，关门了。期权协议被你夹进了相册，当作一段经历。"; }, fx: function (S) { return S.optY % 2 ? { m: 18000, h: 8 } : { h: -6 }; }, fn: function (S) { if (!(S.optY % 2)) { S.worked = 0; } } },
+  { id: "remoteLife", once: 1, ic: "🏡", g: "life", cond: function (S) { return S.f.remote && S.home === "rent"; }, t: "全远程之后，你们搬到了城郊。房租便宜了，窗外是一片田，早上有鹿。", fx: { h: 6, b: 3, n: -3 }, fn: function (S) { S.city = Object.assign({}, S.city, { kalt: Math.round(S.city.kalt * 0.75 * 10) / 10 }); } },
+  { id: "hikerAgain", once: 1, ic: "🥾", g: "life", cond: function (S) { return S.f.hiker; }, t: "你在阿尔卑斯山认识的徒步伙伴发来消息：明年夏天要不要一起走一段更长的路？", fx: { h: 4, n: 3, b: 2 } },
+  { id: "kidSportWin", once: 1, ic: "🏆", g: "people", cond: function (S) { return S.f.kidSport && kidIn(S, 8, 16); }, t: "孩子的球队拿了区里的冠军。颁奖的时候，孩子在人群里找到你，用力挥手。", fx: { h: 8, n: 3 } },
+  { id: "kidConcert", once: 1, ic: "🎹", g: "people", cond: function (S) { return S.f.kidMusic && kidIn(S, 8, 16); }, t: "音乐学校的汇报演出，孩子弹完鞠了一躬。你想起那几年每天傍晚的练习曲。", fx: { h: 8 } },
+  { id: "kidCodeWin", once: 1, ic: "💡", g: "people", cond: function (S) { return S.f.kidCode && kidIn(S, 11, 18); }, t: "孩子在青少年编程比赛 Jugend forscht 的地区赛上拿了奖，项目是一个提醒垃圾分类日的小程序。", fx: { h: 8, n: 2 } },
+  { id: "kidScoutCamp", once: 1, ic: "🔥", g: "people", cond: function (S) { return S.f.kidScout && kidIn(S, 8, 15); }, t: "孩子跟童子军去露营了一周，回来晒黑了，还会用打火石生火。", fx: { h: 5 } },
+  { id: "kidCalliGift", once: 1, ic: "🖌️", g: "people", cond: function (S) { return S.f.kidCalli && kidIn(S, 8, 18); }, t: "孩子写了一幅「福」字寄回国给爷爷奶奶，被裱起来挂在了客厅。", fx: { h: 7 } },
+  { id: "kidStageShow", once: 1, ic: "🎭", g: "people", cond: function (S) { return S.f.kidStage && kidIn(S, 9, 17); }, t: "这次孩子在剧里演主角了，台词全是德语，一句没忘。你在台下哭得比谁都厉害。", fx: { h: 8, d: 1 } },
+  { id: "choirConcert", once: 1, ic: "🎼", g: "people", cond: function (S) { return S.f.choir; }, t: "合唱团在教堂办了圣诞音乐会，你站在第二排。团员们说明年想唱一首中文歌，让你来教。", fx: { h: 6, n: 4, d: 2 } },
+  { id: "photoShow", once: 1, ic: "📷", g: "people", cond: function (S) { return S.f.hobbyPhoto; }, t: "你拍的老门牌系列在社区图书馆展出了。有位老人站在一张照片前说：「这是我出生的那栋楼。」", fx: { h: 8, n: 4 } },
+  { id: "teachZhStudent", once: 1, ic: "🀄", g: "people", cond: function (S) { return S.f.teachZh; }, t: "你在 VHS 的中文学生里，那位 70 岁的老先生给你寄来一张卡片，用中文写着「床前明月光」。", fx: { h: 8, n: 3 } },
+  { id: "gardenHarvest", once: 1, ic: "🫛", g: "people", cond: function (S) { return S.f.gardenClub; }, t: "社区花园丰收节，你的豆角最受欢迎。有人问你能不能分点种子。", fx: { h: 5, n: 4 } },
+  { id: "neighborHelp", once: 1, ic: "🫶", g: "people", cond: function (S) { return S.f.neighborFriend; }, t: "你回国两周，楼下的邻居帮你浇花、收信，回来时冰箱里还多了一块蛋糕。", fx: { h: 6, n: 3 } },
+  { id: "weeklyPraise", once: 1, ic: "📝", g: "people", cond: function (S) { return S.f.weekly && S.job >= 2; }, t: "你那份详细的周报被老板拿去给新同事当范本。年度谈话时，老板说你的工作「一眼就看得清」。", fx: { n: 4, h: 3 }, fn: function (S) { S.promo = (S.promo || 0) + 0.05; } }
+]);
+
+/* ---------- v8: what you own. S.own = { car, bike, ev }, S.lic = "cn" (Chinese licence), "none" or "de".
+   Car events read these, so you need a licence before a car, and once you have a car you are asked about changing it, not buying one. ---------- */
+function setCars(S, n) { S.own = S.own || { car: 0, bike: 0, ev: 0 }; S.own.car = Math.max(0, n); S.f.car = S.own.car > 0; if (!S.own.car) S.own.ev = 0; if (n > 0) S.carY = S.y; }
+function hasLic(S) { return S.lic === "de" || S.f.license; }
+LIFE.assetList = function (S) {
+  var o = S.own || {}, a = [];
+  if (o.car) a.push(o.car > 1 ? o.car + " 辆车" : o.ev ? "电动车" : "有车");
+  if (o.bike) a.push("自行车");
+  if (S.lic === "de" || S.f.license) a.push("德国驾照");
+  return a;
+};
+LIFE.override2 = {
+  license: { id: "license", ic: "🚦", g: "money", cond: function (S) { return !hasLic(S) && (S.y >= 1 || S.lic === "cn"); }, every: 4, show: 3,
+    force: function (S) { return S.lic === "cn" && S.y === 0; }, chance: function (S) { return S.lic === "cn" && S.y === 0 ? 0.95 : 0.5; },
+    title: function (S) { return S.lic === "cn" ? (S.y === 0 ? "中国驾照还能开半年" : "中国驾照早就不能开了") : "要不要在德国学车"; },
+    text: function (S) {
+      if (S.lic === "cn" && S.y === 0) return "你在国内有驾照。登记住址后它在德国只能用 6 个月，之后要换成德国驾照。";
+      if (S.lic === "cn") return "过了那 6 个月，国内的驾照在德国就不能开了。想开车，就得去考理论和路考。好几年没摸方向盘了。";
+      return picked(S, "license") ? "上次没考。现在周末想出城，又想起了学车的事。" : "你在国内没学过车。在德国从零开始学，要上驾校。";
+    },
+    opts: [
+      { t: "趁现在，马上去换", need: function (S) { return S.lic === "cn" && S.y === 0; }, fx: { h: -4, d: 2 }, r: "", fn: function (S, R) {
+        S.lic = "de"; S.f.license = true;
+        if (R() < 0.8 + S.s.d / 500) { S.s.m -= 1300; return "不用上满驾校课时，你只约了几节课熟悉右侧优先和环岛。理论用英语考，路考一次过。一共花了约 1300 欧。"; }
+        S.s.m -= 1700; return "路考时你忘了右侧优先，考官踩了副驾的刹车。补了两节课重考，一共 1700 欧。"; } },
+      { t: "去考理论和路考", need: function (S) { return S.lic === "cn" && S.y > 0; }, fx: { h: -6, d: 2 }, r: "", fn: function (S, R) {
+        S.lic = "de"; S.f.license = true;
+        if (R() < 0.5 + S.s.d / 300) { S.s.m -= 1800; return "手生了，你多约了十节课才找回感觉。路考一次过，一共花了 1800 欧。"; }
+        S.s.m -= 2600; S.s.h -= 4; return "好几年没开车，路考时紧张得把雨刷当成了转向灯。补课、重考，一共花了 2600 欧。"; } },
+      { t: "报驾校，从零学起", need: function (S) { return S.lic !== "cn"; }, fx: { h: -8, d: 3 }, r: "", fn: function (S, R) {
+        S.lic = "de"; S.f.license = true;
+        if (R() < 0.35 + S.s.d / 300) { S.s.m -= 3500; return "急救课、视力、一千多道理论题、二十多节练车课加夜间和高速的特别课，一次全过。花了 3500 欧，和小半年的周末。"; }
+        S.s.m -= 4300; S.s.h -= 6; return "路考第一次没过，考官说你在右边有路口时没让右。补课、重考，一共花了 4300 欧。"; } },
+      { t: "先拿中国驾照开着，半年后再说", need: function (S) { return S.lic === "cn" && S.y === 0; }, fx: { h: 3, m: -250 }, r: "你租车去了一趟海边。半年一过，这本驾照在德国就不能再开了。" },
+      { t: "先不考，公共交通也能活", fx: { h: 1 }, r: "你办了德国票，周末坐区域火车出城。" },
+      { t: "等德语再好一点再考", need: function (S) { return S.s.d < 50; }, fx: { d: 2 }, r: "你先把交通标志的德语名字背了一遍。" }
+    ],
+    tip: { k: "驾照", t: "外国驾照在德国登记常住后最多用 6 个月。中国不在免考名单上，换德国驾照要过急救课、视力、理论和路考，但不用上满驾校规定的课时；从零学车要上完整驾校课程，平均约 3500 欧。理论可用英语等 12 种语言考，没有中文。" } },
+
+  car: { id: "car", ic: "🚗", g: "money", cond: function (S) { return S.y >= 1 && hasLic(S) && !(S.own && S.own.car); }, every: 5, chance: 0.5, show: 3,
+    title: function (S) { return S.f.hadCar ? "又想买车了" : "买不买车"; },
+    text: function (S) { return S.f.hadCar ? "卖车之后过了几年没车的日子。最近周末出城越来越多。" : "德国驾照到手了。周末想去郊外，公共交通要换三次车。"; },
+    opts: [
+      { t: "买辆二手车", fx: { m: -9000, h: 6 }, r: "你开着它去了阿尔卑斯山。", fn: function (S) { setCars(S, 1); S.f.hadCar = true; } },
+      { t: "买辆小电动车", need: function (S) { return S.s.m >= 30000; }, fx: { m: -26000, h: 5 }, r: "你开始研究充电桩地图。", fn: function (S) { setCars(S, 1); S.own.ev = 1; S.f.hadCar = true; } },
+      { t: "全新的家用车", need: function (S) { return S.s.m >= 45000 && S.kids.length; }, fx: { m: -36000, h: 6 }, r: "后排装了两个儿童座椅，后备箱能放下推车和一周的菜。", fn: function (S) { setCars(S, 1); S.f.hadCar = true; } },
+      { t: "办德国票，偶尔租车", fx: { m: -760, h: 2 }, set: ["dt"], r: "全国短途车随便坐，晚点也算风景。" },
+      { t: "加入共享汽车", need: function (S) { return S.city.kalt >= 13; }, fx: { m: -400, h: 2 }, set: ["carShare"], r: "手机一点，楼下就有车。搬家那天你租了一辆小货车。" }
+    ],
+    tip: { k: "用车", t: "Deutschlandticket 2026 年每月 63 欧，全国短途公共交通都能坐。私家车每两年做一次 TÜV。" } },
+
+  car2: { id: "car2", ic: "🚗", g: "money", cond: function (S) { return S.own && S.own.car >= 1 && S.y - (S.carY || 0) >= 5; }, every: 5, chance: 0.45, show: 3,
+    title: function (S) { return S.own.car > 1 ? "家里两辆车" : "车的事"; },
+    text: function (S) { return S.own.car > 1 ? "两辆车的保险、税、TÜV 加起来，你算了一笔账。" : "修车师傅说：「这车还能开，但下次 TÜV 难说。」"; },
+    opts: [
+      { t: "换一辆电动车", need: function (S) { return !S.own.ev; }, fx: { m: -14000, h: 4 }, r: "旧车卖了，新车装上了家用充电盒。第一个月的电费账单让你很开心。", fn: function (S) { S.own.ev = 1; S.carY = S.y; } },
+      { t: "换辆二手的", fx: { m: -6000, h: 2 }, r: "旧车折了点钱，换了一辆车况更好的二手车。", fn: function (S) { S.carY = S.y; } },
+      { t: "修修再开两年", fx: { m: -800, h: -1 }, r: "你换了刹车和轮胎，车又能跑了。" },
+      { t: "买第二辆车", need: function (S) { return S.own.car === 1 && S.partner && S.kids.length && S.s.m >= 15000; }, fx: { m: -9000, h: 3 }, r: "一个接送孩子，一个上班。停车位变成了新问题。", fn: function (S) { setCars(S, 2); } },
+      { t: "卖掉一辆", need: function (S) { return S.own.car > 1; }, fx: { m: 5000, h: 2 }, r: "少了一辆车，家里的时间表重新排了一遍，但省了不少钱。", fn: function (S) { setCars(S, 1); } },
+      { t: "卖了车，用公交和共享汽车", need: function (S) { return S.own.car === 1; }, fx: { m: 3000, b: 2 }, r: "你发现没车的日子也挺好，周末去哪儿都坐火车。", fn: function (S) { setCars(S, 0); } }
+    ] },
+
+  dticket: { id: "dticket", ic: "🎫", g: "money", cond: function (S) { return S.y >= 1 && !S.f.commute; }, chance: 0.6,
+    title: "以后怎么上班", text: function (S) { return S.own && S.own.car ? "通勤 40 分钟。车停在楼下，公交站也不远。" : "通勤 40 分钟。公交、自行车，各有各的好。"; },
+    opts: [
+      { t: "办 Deutschlandticket", fx: { m: -760, n: 1 }, set: ["commute", "dt"], r: "全国的短途公交随便坐，周末说走就走。" },
+      { t: function (S) { return S.own && S.own.bike ? "骑家里那辆自行车" : "买辆好自行车"; }, fx: function (S) { return S.own && S.own.bike ? { b: 6 } : { m: -900, b: 6 }; }, set: ["commute", "bikeC"], r: "腿粗了一圈，雨衣成了你最常穿的外套。", fn: function (S) { S.own.bike = Math.max(1, S.own.bike || 0); } },
+      { t: "开车", need: function (S) { return S.own && S.own.car; }, fx: { m: -2400, h: 2 }, set: ["commute"], r: "早上堵在 A 字头的高速上听播客。" }
+    ],
+    tip: { k: "德国票", t: "Deutschlandticket 2026 年每月 63 欧，全国短途公交和区域火车都能坐，按月订阅，可以月月取消。很多公司会补贴（Jobticket）。" } }
+};
+LIFE.choices = LIFE.choices.map(function (c) { return LIFE.override2[c.id] || c; });
+LIFE.autos = LIFE.autos.map(function (a) {
+  if (a.id === "bike") return { id: "bike", once: 1, ic: "🚲", g: "life", cond: function (S) { return S.y >= 2 && !(S.own && (S.own.car || S.own.bike)); }, t: "你在跳蚤市场买了一辆二手自行车，开始骑车上下班，风雨无阻（下冰雹除外）。", fx: { b: 6, m: 150 }, fn: function (S) { S.own.bike = 1; } };
+  if (a.id === "euroTrip") return { id: "euroTrip", max: 6, ic: "✈️", g: "life", cond: a.cond, w: 1, t: function (S) { var car = S.own && S.own.car; return ["周末飞去巴塞罗那，回来皮肤晒成了两个色。", "坐夜车去了维也纳，早上醒来已经在另一个国家了。", car ? "开车去了阿尔卑斯山，看到雪山时整车人都安静了。" : "坐火车去了阿尔卑斯山脚下，看到雪山时整节车厢都安静了。", "坐火车去了阿姆斯特丹，自行车比人还多。"][S.y % 4]; }, fx: { m: -700, h: 7 } };
+  return a;
+});
+LIFE.autos = LIFE.autos.concat([
+  { id: "bikeKid", once: 1, ic: "🚲", g: "people", cond: function (S) { return S.own && S.own.bike && kidIn(S, 1, 5); }, t: "你给自行车后座装了儿童座椅。孩子坐在后面，一路数路过的狗。", fx: { h: 5, b: 2, m: -120 } },
+  { id: "evCharge", once: 1, ic: "🔌", g: "life", cond: function (S) { return S.own && S.own.ev; }, t: "公司停车场装了充电桩。你算了算，一年的油钱省下了一次短途旅行。", fx: { h: 3, m: 600 } },
+  { id: "carShareMove", once: 1, ic: "🚐", g: "life", cond: function (S) { return S.f.carShare && !(S.own && S.own.car); }, t: "朋友搬家，你用共享汽车 App 租了一辆小货车，搬完只花了 40 欧。", fx: { n: 4, m: -40 } },
+  { id: "twoCars", once: 1, ic: "🅿️", g: "life", cond: function (S) { return S.own && S.own.car > 1; }, t: "两辆车，一个停车位。你开始研究住户停车证（Bewohnerparkausweis）。", fx: { h: -2, m: -120 } }
+]);
+
+/* ---------- v8: a few imagined future years. They only happen once the calendar reaches them, so a long life looks like the future it is set in. ---------- */
+function yr(S) { return 2026 + S.y; }
+LIFE.autos = LIFE.autos.concat([
+  { id: "f_amtApp", once: 1, ic: "📱", g: "amt", cond: function (S) { return yr(S) >= 2031; }, t: "搬家后的登记终于能在手机上办了，五分钟搞定。你想起当年半夜刷 Termin 的日子。", fx: { h: 4 } },
+  { id: "f_robobus", once: 1, ic: "🚐", g: "life", cond: function (S) { return yr(S) >= 2032; }, t: "城里开始试运行无人驾驶小巴。你坐了一次，它在环岛前犹豫了很久，最后很有礼貌地让了右。", fx: { h: 3 } },
+  { id: "f_heat", once: 1, ic: "🌡️", g: "life", cond: function (S) { return yr(S) >= 2033 && S.home !== "wg"; }, t: "又一个破纪录的夏天，连着两周 38 度。你终于在卧室装了空调。", fx: { m: -1800, b: -1 } },
+  { id: "f_aiTax", once: 1, ic: "🤖", g: "money", cond: function (S) { return yr(S) >= 2034 && S.job >= 1; }, t: "AI 助手把一整年的收据整理好，报税表自动填完了。你只需要检查和签字。", fx: { h: 4, m: 200 } },
+  { id: "f_noPetrol", once: 1, ic: "⛽", g: "money", cond: function (S) { return yr(S) >= 2035 && S.own && S.own.car && !S.own.ev; }, t: "车行里的新车几乎都是电动的了。你算了算，这辆油车大概是你的最后一辆。", fx: { h: -1 } },
+  { id: "f_4day", once: 1, ic: "📅", g: "people", cond: function (S) { return yr(S) >= 2037 && S.job >= 2; }, t: function (S) { return "公司开始试行四天工作制。" + (kidIn(S, 0, 12) ? "周五成了你的带娃日。" : "周五你去爬山、去游泳，或者什么都不干。"); }, fx: { h: 7, b: 3 } },
+  { id: "f_rhine", once: 1, ic: "🚢", g: "life", cond: function (S) { return yr(S) >= 2038; }, t: "夏天莱茵河的水位又低到货船半载。新闻里讨论的是怎么和越来越热的夏天相处。", fx: { h: -1 } },
+  { id: "f_subtitles", once: 1, ic: "👓", g: "people", cond: function (S) { return yr(S) >= 2040 && S.job >= 1; }, t: "新来的同事戴着实时字幕眼镜开会，第一天就听懂了所有内容。你想起自己当年第一次开组会，一半靠猜。", fx: { h: 2, n: 2 } },
+  { id: "f_holo", once: 1, ic: "📞", g: "people", cond: function (S) { return yr(S) >= 2042 && S.par >= 70; }, t: "新的视频通话像真人坐在对面。妈妈开口第一句话还是：「吃饭了没？」", fx: { h: 5 } },
+  { id: "f_aiDoctor", once: 1, ic: "🩺", g: "life", cond: function (S) { return yr(S) >= 2044 && S.age >= 45; }, t: "家庭医生用 AI 看了你的体检数据，十分钟就给出了建议：多走路，少熬夜。和三十年前一样。", fx: { b: 3 } },
+  { id: "f_selfPark", once: 1, ic: "🅿️", g: "life", cond: function (S) { return yr(S) >= 2046 && S.own && S.own.car; }, t: "你的车第一次自己停进了窄窄的车位。你站在旁边，有点失落。", fx: { h: 2 } },
+  { id: "f_newcomer", once: 1, ic: "🧳", g: "people", cond: function (S) { return yr(S) >= 2048 && S.y >= 15; }, t: "公司来了个刚落地的年轻人，问你在哪儿办登记。你笑了：「现在手机上就行。不过，周日超市还是不开。」", fx: { h: 5, n: 3 } },
+  { id: "f_pflege", once: 1, ic: "🦾", g: "people", cond: function (S) { return yr(S) >= 2050 && S.age >= 50; }, t: "楼下的老邻居家来了一个护理机器人，会提醒吃药，也会陪着下棋。邻居说它棋下得太好，不好玩。", fx: { h: 2, n: 1 } },
+  { id: "f_oldest", once: 1, ic: "🏅", g: "people", cond: function (S) { return yr(S) >= 2052 && S.job >= 1 && S.y >= 20; }, t: "你成了组里在德国待得最久的人。新同事把你当成了活的德国生活路标。", fx: { h: 5, n: 4 } },
+  { id: "f_mars", once: 1, ic: "🚀", g: "life", cond: function (S) { return yr(S) >= 2055; }, t: "新闻说第一批人类要去火星了。你想：再远，也不过是又一次「来都来了」。", fx: { h: 3 } }
 ]);
