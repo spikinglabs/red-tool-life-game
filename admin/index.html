@@ -188,17 +188,18 @@ document.getElementById("yearEnds").innerHTML = G.endings.map(e => endH(e, YEND[
 const C = {
   home0: "第 1 年，住 WG 时", german: "前 4 年内（必出）", grad: "留学生读了 2 年（必出）", hunt: "找工作居留期间，每年一次", pr: "工作居留满 2 年（必出）", citizen: "永居 + 住满 5 年 + 德语 ≥50（必出）",
   partner: "单身、25–42 岁，每年 35% 机会", kids: "有伴侣、42 岁前，最多 3 个，每 3 年问一次", license: "第 2 年起，40% 机会", car: "有德国驾照后", grind: "有工作，每 3 年最多一次", move: "有工作满 3 年，30% 机会", buy: "第 5 年起、存款 ≥35000（必出一次）",
-  zh: "孩子 5 岁（必出）", school: "孩子 10 岁（必出）", parVisit: "父母 62 岁后", parIll: "父母 70 岁后，35% 机会", path: "骨干干满 4 年（必出）", startup: "骨干以上、存款 ≥25000、第 7 年起", layoff: "有工作、第 5 年起，每年 12%", verein: "第 2 年起", sabbatical: "40–55 岁", lowmood: "心态 <25（必出）", retirePlan: "60 岁（必出）"
+  zh: "孩子 5 岁（必出）", school: "孩子 10 岁（必出）", parVisit: "父母 62 岁后", parIll: "父母 70 岁后，35% 机会", path: "骨干干满 4 年（必出）", startup: "骨干以上、存款 ≥25000、第 7 年起", layoff: "有工作、第 5 年起，每年 12%", verein: "第 2 年起", sabbatical: "40–55 岁", lowmood: "心态 <25（必出）", retirePlan: "60 岁（必出）",
+  haft: "前 3 年", kitchen: "租房第 2–9 年", dticket: "第 2 年起，选一次", vacation: "有工作，每 3 年可再出现", sick: "正式工作，每 4 年", credit: "正式工作，每 6 年", headhunt: "骨干以上、干满 2 年，每 5 年", kurs: "正式工作，每 4 年", elternzeit: "有伴侣、孩子出生那年（必出）", kidHobby: "孩子 6–13 岁，每 3 年", phone: "孩子 10–12 岁", grandHelp: "孩子 0–4 岁、父母 72 岁前", etf: "正式工作、第 3 年起、存款 ≥12000", kirche: "正式工作、第 2 年起", neighbor: "第 2 年起，每 6 年", eigenbedarf: "租房第 4 年起，每 8 年，30% 机会", pet: "第 4 年起、不住 WG", creator: "第 3 年起", volunteer: "第 7 年起、德语 ≥45", vote: "入籍后", karneval: "住在科隆、杜塞、波恩或亚琛", diet: "健康 <55、30 岁以上，每 5 年", midlife: "44–52 岁", flohmarkt: "第 3 年起，每 5 年",
 };
 const LANES = [
-  { k: "居留", c: "var(--blue)", ch: ["grad", "hunt", "pr", "citizen"], au: ["anm", "sid", "depCourse", "depWork", "depFull", "depPr"] },
-  { k: "工作与钱", c: "var(--green)", ch: ["grind", "move", "path", "startup", "layoff", "sabbatical"], au: ["werk", "tax1", "tax", "raise", "promote", "phdDone", "burnout", "startupOut", "side", "friendBack", "rente", "retireSoon"] },
-  { k: "家与车", c: "var(--brown)", ch: ["home0", "buy", "license", "car"], au: ["mortgage", "zins", "houseWork", "tuv", "energy", "gez"] },
-  { k: "伴侣与孩子", c: "var(--red)", ch: ["partner", "kids", "zh", "school"], au: ["wedding", "born", "kita", "school1", "kidDe", "kidHelp", "kidTeen", "abi"] },
-  { k: "父母", c: "#7a5fa0", ch: ["parVisit", "parIll"], au: ["parentsOld", "parCameLater", "homeTrip"] },
-  { k: "健康", c: "#0e7c86", ch: [], au: ["back", "pollen", "run", "teeth", "bp", "bike", "burnout", "check35"] },
-  { k: "日常和节日", c: "#5b6066", ch: [], au: ["winter1", "sunday", "trash", "strike", "late", "birthday", "garden", "xmas", "spring"] },
-  { k: "德语、朋友和自己", c: "#b8860b", ch: ["german", "verein", "lowmood", "retirePlan"], au: ["deUp", "deDrift", "dream", "helpNew", "vereinLater", "where", "missed", "gp", "check35", "scam"] }
+  { k: "居留", c: "var(--blue)", ch: ["grad", "hunt", "pr", "citizen", "vote"], au: ["anm", "sid", "depCourse", "depWork", "depFull", "depPr", "aufenthalt", "elster"] },
+  { k: "工作与钱", c: "var(--green)", ch: ["grind", "move", "path", "startup", "layoff", "sabbatical", "sick", "credit", "headhunt", "kurs", "etf", "kirche", "creator"], au: ["werk", "tax1", "tax", "raise", "promote", "phdDone", "burnout", "startupOut", "side", "friendBack", "rente", "retireSoon", "sommerfest", "bruecke", "promoRumor", "steuerklasse", "etfUp", "etfDown", "creatorUp"] },
+  { k: "家与车", c: "var(--brown)", ch: ["home0", "buy", "license", "car", "kitchen", "dticket", "eigenbedarf", "haft", "neighbor", "pet", "flohmarkt"], au: ["mortgage", "zins", "houseWork", "tuv", "energy", "gez", "nebenkosten", "handwerker", "rain", "vertrag", "haftUse", "dogWalk", "catLife", "dtTrip", "bikeRain", "sperr", "klein"] },
+  { k: "伴侣与孩子", c: "var(--red)", ch: ["partner", "kids", "zh", "school", "elternzeit", "kidHobby", "phone"], au: ["wedding", "born", "kita", "school1", "kidDe", "kidHelp", "kidTeen", "abi", "laterne", "kidBday", "elternabend", "klassenfahrt", "spange", "kidCorrect", "kidSick", "kidOut", "kidCall"] },
+  { k: "父母", c: "#7a5fa0", ch: ["parVisit", "parIll", "grandHelp"], au: ["parentsOld", "parCameLater", "homeTrip", "grandVideo", "par80"] },
+  { k: "健康", c: "#0e7c86", ch: ["diet", "midlife"], au: ["back", "pollen", "run", "teeth", "bp", "bike", "burnout", "check35", "skin", "glasses", "flu"] },
+  { k: "日常和节日", c: "#5b6066", ch: ["vacation", "karneval"], au: ["winter1", "sunday", "trash", "strike", "late", "birthday", "garden", "xmas", "spring", "pfand", "paket", "heat", "spargel", "glueh"] },
+  { k: "德语、朋友和自己", c: "#b8860b", ch: ["german", "verein", "lowmood", "retirePlan", "volunteer"], au: ["deUp", "deDrift", "dream", "helpNew", "vereinLater", "where", "missed", "gp", "check35", "scam", "volunteerLater"] }
 ];
 const ch = id => L.choices.find(c => c.id === id), au = id => L.autos.find(a => a.id === id);
 const autoTxt = a => typeof a.t === "function" ? "（看情况）" + a.t(Object.assign({ s: { d: 50, n: 50 }, f: {}, kids: [], age: 40, y: 10, job: 3 }, {})) : a.t;

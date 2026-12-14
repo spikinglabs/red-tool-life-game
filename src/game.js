@@ -198,7 +198,7 @@
     var rng = run.rng, q = [];
     q.push({ type: "divider", t: (2026 + run.y) + " · " + run.age + " 岁", sub: "在德国第 " + (run.y + 1) + " 年" });
     var autos = L.autos.filter(function (a) { return !(a.once && run.used["a_" + a.id]) && lifeOk(a); });
-    var nAuto = run.y === 0 ? 4 : 2 + (rng() < 0.5 ? 1 : 0);
+    var nAuto = run.y === 0 ? 4 : 3 + (rng() < 0.5 ? 1 : 0);
     var picked = [];
     for (var i = 0; i < nAuto && autos.length; i++) {
       var a = pickW(rng, autos, function (x) { return (x.w || 2) + (x.once ? 2 : 0); });
@@ -211,14 +211,22 @@
       var moments = G.moments.filter(function (x, i) { return !run.usedMoments[i] && (!x.who || has(x.who, run.role.id)); });
       if (moments.length) { var mo = pick(rng, moments); run.usedMoments[G.moments.indexOf(mo)] = 1; q.splice(1 + Math.floor(rng() * q.length), 0, { type: "moment", mo: mo }); }
     }
-    var ch = L.choices.filter(function (c) { return !run.used["c_" + c.id] && lifeOk(c); });
+    /* Up to two choices a year: a forced one (a life stage) first, then everyday ones by chance.
+       A choice with every: N can come back N years after it was last asked. */
+    var ch = L.choices.filter(function (c) {
+      var u = run.used["c_" + c.id];
+      return (!u || (c.every && run.y + 1 - u >= c.every)) && lifeOk(c);
+    });
     var forced = ch.filter(function (c) { return c.force; });
-    var c = null;
-    if (forced.length) c = forced[0];
-    else {
-      for (var j = 0; j < ch.length; j++) { var k = Math.floor(rng() * ch.length); if (rng() < (ch[k].chance || 0.3)) { c = ch[k]; break; } }
+    var pool = ch.filter(function (c) { return !c.force; });
+    var cs = [];
+    if (forced.length) cs.push(forced[0]);
+    var want = cs.length ? (rng() < 0.35 ? 1 : 0) : (rng() < 0.3 ? 2 : 1);
+    for (var j = 0; j < pool.length * 2 && want > 0 && pool.length; j++) {
+      var k = Math.floor(rng() * pool.length);
+      if (rng() < (pool[k].chance || 0.5)) { cs.push(pool[k]); pool.splice(k, 1); want--; }
     }
-    if (c) q.push({ type: "ldecide", c: c });
+    cs.forEach(function (c) { q.push({ type: "ldecide", c: c }); });
     q.push({ type: "yearEnd" });
     run.queue = q;
   }
@@ -496,7 +504,7 @@
   function chooseLife(i) {
     var c = run.curC, o = c.opts[i];
     closeSheet();
-    run.used["c_" + c.id] = 1;
+    run.used["c_" + c.id] = run.y + 1;
     var res = applyFx(o.fx || {});
     (o.set || []).forEach(function (f) { run.f[f] = true; });
     var t = o.r;

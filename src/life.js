@@ -332,3 +332,265 @@ LIFE.endings = [
   { id: "l_local", g: "A", name: "德国老炮", c: "德语流利，Verein 常客，德铁晚点再也气不到你。", test: function (S) { return S.s.d >= 70 && S.s.n >= 50; } },
   { id: "l_calm", g: "B", name: "平平淡淡在德国过完一生", c: "没有大起大落，按时下班，周末散步。这样也很好。", test: function () { return true; } }
 ];
+
+/* ---------- more everyday choices (v4). Many come back every few years (every: N). ---------- */
+function kidIn(S, a, b) { for (var i = 0; i < S.kids.length; i++) if (S.kids[i] >= a && S.kids[i] <= b) return true; return false; }
+LIFE.choices = LIFE.choices.concat([
+  { id: "haft", ic: "🛡️", g: "money", cond: function (S) { return S.y <= 2; }, chance: 0.8,
+    title: "要不要买 Haftpflicht", text: "室友一脸严肃：「在德国，没有私人责任险的人，就像出门不带钥匙。」一年几十欧。",
+    opts: [
+      { t: "买，一年几十欧换安心", fx: { m: -60 }, set: ["haft"], r: "保单打印出来，夹进了那个叫「重要文件」的文件夹。" },
+      { t: "我很小心，用不着", fx: { h: 1 }, set: ["noHaft"], r: "省下的钱买了两块蛋糕。" }
+    ],
+    tip: { k: "私人责任险", t: "私人责任险（Private Haftpflicht）不是强制的，但很常见：弄坏别人的东西、家里漏水淹了楼下，都靠它赔。一年通常几十欧。" } },
+
+  { id: "kitchen", ic: "🍳", g: "life", cond: function (S) { return S.home === "rent" && S.y >= 1 && S.y <= 8; }, chance: 0.7,
+    title: "新家没有厨房", text: "看房时你以为是还没装好。房东说：「德国的租房，厨房是租客自己带的。」",
+    opts: [
+      { t: "跟上一任租客买二手的", fx: { m: -900, n: 2 }, r: "柜门有点歪，但能用。上一任租客还送了你一口锅。" },
+      { t: "去宜家买新的，自己装", fx: { m: -3500, h: -4, d: 1 }, r: "装了三个周末，多出来 11 颗螺丝。" },
+      { t: "先用电磁炉凑合", fx: { m: -80, h: -3, b: -2 }, r: "一个电磁炉，一个电饭煲，过了大半年。" }
+    ],
+    tip: { k: "租房厨房", t: "德国很多不带家具的房子连厨房都没有（ohne Einbauküche）。上一任租客常会折价卖厨房（Ablöse），付钱前写清楚包含什么。" } },
+
+  { id: "dticket", ic: "🎫", g: "money", cond: function (S) { return S.y >= 1 && !S.f.commute; }, chance: 0.6,
+    title: "以后怎么上班", text: "通勤 40 分钟。公交、自行车、开车，各有各的好。",
+    opts: [
+      { t: "办 Deutschlandticket", fx: { m: -760, n: 1 }, set: ["commute", "dt"], r: "全国的短途公交随便坐，周末说走就走。" },
+      { t: "买辆好自行车", fx: { m: -900, b: 6 }, set: ["commute", "bikeC"], r: "腿粗了一圈，雨衣成了你最常穿的外套。" },
+      { t: "开车", need: function (S) { return S.f.car; }, fx: { m: -2400, h: 2 }, set: ["commute"], r: "早上堵在 A 字头的高速上听播客。" }
+    ],
+    tip: { k: "德国票", t: "Deutschlandticket 2026 年每月 63 欧，全国短途公交和区域火车都能坐，按月订阅，可以月月取消。很多公司会补贴（Jobticket）。" } },
+
+  { id: "vacation", ic: "🏖️", g: "life", cond: function (S) { return S.y >= 1 && S.job >= 1; }, every: 3, chance: 0.6,
+    title: "今年的年假怎么过", text: "同事三月就把八月的假请好了。你的日历还是一片空白。",
+    opts: [
+      { t: "回国三周", fx: { m: -2500, h: 8, n: -2 }, r: "吃遍了想念的馆子，回来胖了三公斤。" },
+      { t: "去南欧的海边", fx: { m: -1800, h: 10, b: 3 }, r: "晒黑了，同事说你终于像休过假的人了。" },
+      { t: "在家躺两周", fx: { h: 5, b: 2 }, r: "睡到自然醒，阳台上的番茄红了。" },
+      { t: "不休了，攒着", fx: { m: 300, h: -6, b: -3 }, r: "年底 HR 提醒你，假期快过期了。" }
+    ],
+    tip: { k: "年假", t: "法律规定每周上五天班的人每年至少有 20 天带薪年假，很多公司给 25 到 30 天。没休完的假一般当年作废，有特殊原因才能顺延到第二年 3 月 31 日前。" } },
+
+  { id: "sick", ic: "🤒", g: "life", cond: function (S) { return S.job >= 2; }, every: 4, chance: 0.5,
+    title: "发烧 38.5 度", text: "明天有个重要的会。你躺在床上犹豫要不要请假。",
+    opts: [
+      { t: "请病假，好好休息", fx: { b: 4, h: 2 }, r: "医生开了三天病假，电子病假单直接发到了公司。" },
+      { t: "在家开着摄像头开会", fx: { b: -4, n: 2 }, r: "会开完了，你也烧到了 39 度。" },
+      { t: "吃片药，去公司", fx: { b: -8, n: -3 }, r: "同事们默默地离你远了一点。第二周整个组都病了。" }
+    ],
+    tip: { k: "请病假", t: "生病第 4 天起要有医生的病假证明（AU），公司也可以要求第 1 天就交。现在医生直接电子传给医保，公司去医保那里查。" } },
+
+  { id: "credit", ic: "🗂️", g: "people", cond: function (S) { return S.job >= 2; }, every: 6, chance: 0.4,
+    title: "功劳被抢了", text: "你做了三个月的方案，同事在会上讲成了自己的主意。",
+    opts: [
+      { t: "会后单独找 TA 聊", fx: { n: 3, h: -2 }, r: "TA 有点尴尬，下次汇报时提了你的名字。" },
+      { t: "在下次会上用德语讲清楚", need: function (S) { return S.s.d >= 50; }, fx: { n: 4, h: 3 }, r: "你把时间线讲得一清二楚。老板记住你了。", fn: function (S) { S.promo = (S.promo || 0) + 0.08; } },
+      { t: "算了，不想惹事", fx: { h: -5 }, r: "那个周末你吃了一整盒冰淇淋。" }
+    ] },
+
+  { id: "headhunt", ic: "📞", g: "money", cond: function (S) { return S.job >= 3 && S.worked >= 2; }, every: 5, chance: 0.4,
+    title: "猎头打来电话", text: "另一个城市的公司，工资高 20%，要尽快答复。",
+    opts: [
+      { t: "跳！", fx: { m: 3000, n: -6, h: -3 }, r: "新公司，新同事，又是一次搬家。", fn: function (S) { S.worked = 0; S.promo = (S.promo || 0) + 0.05; } },
+      { t: "拿 offer 跟老板谈涨薪", need: function (S) { return S.s.d >= 40 || S.s.n >= 50; }, fx: { m: 1500, h: 2 }, r: "老板沉默了五秒，然后说「我们看看」。下个月工资涨了。" },
+      { t: "留下，现在挺好", fx: { h: 4 }, r: "你挂了电话，去茶水间泡了杯茶。" }
+    ] },
+
+  { id: "kurs", ic: "🧑‍🏫", g: "people", cond: function (S) { return S.job >= 2; }, every: 4, chance: 0.4,
+    title: "五天的进修假", text: "人事说今年你还有进修假可以用，课自己挑。",
+    opts: [
+      { t: "学数据分析", fx: { m: -300, h: -1 }, r: "Excel 透视表之后，你学会了 Python。", fn: function (S) { S.promo = (S.promo || 0) + 0.1; } },
+      { t: "德语强化班", fx: { d: 6, m: -200 }, r: "五天全德语，第五天你开始用德语自言自语。" },
+      { t: "急救和心理健康课", fx: { b: 3, h: 4, n: 2 }, r: "你成了办公室的急救员，抽屉里多了一个急救包。" }
+    ],
+    tip: { k: "进修假", t: "大多数联邦州有 Bildungsurlaub，一般每年 5 个工作日带薪进修，巴伐利亚和萨克森没有。要提前向公司申请，课程要经过认可。" } },
+
+  { id: "elternzeit", ic: "👶", g: "people", cond: function (S) { return S.partner && kidAt(S, 0); }, every: 1, force: true,
+    title: "Elternzeit 怎么分", text: "孩子出生了。两个人的工作、收入和睡眠，要一起重新安排。",
+    opts: [
+      { t: "你休 12 个月", fx: { m: -4000, h: 6, n: -3 }, r: "你成了附近游乐场的常客，认识了所有推婴儿车的邻居。" },
+      { t: "两个人各休 7 个月", fx: { m: -3000, h: 8 }, r: "两个人都换过尿布、熬过夜，也都知道对方有多累。" },
+      { t: "你只休 2 个月", fx: { m: -1000, h: -2, b: -2 }, r: "回去上班的第一天，你在工位上看了半小时孩子的照片。" }
+    ],
+    tip: { k: "Elterngeld", t: "父母金（Elterngeld）一般是产前净收入的 65% 到 67%，每月 300 到 1800 欧。基础版最多 14 个月，两人都要休才能拿满。每人最多可以休 3 年 Elternzeit。" } },
+
+  { id: "kidHobby", ic: "⚽", g: "people", cond: function (S) { return kidIn(S, 6, 13); }, every: 3, chance: 0.6,
+    title: "孩子周末学什么", text: "同学们周六都有安排。孩子问你：「我能学点什么？」",
+    opts: [
+      { t: "去 Verein 踢球", fx: { m: -200, n: 5, h: 2 }, r: "每周六你站在场边喊加油，和其他家长成了朋友。" },
+      { t: "学钢琴", fx: { m: -1400, h: -1 }, r: "家里每天傍晚响起同一首练习曲。" },
+      { t: "周末中文学校", fx: { m: -500, h: -2 }, set: ["zhWeekend"], r: "孩子抱怨周六不能睡懒觉，但写会了自己的中文名字。" },
+      { t: "什么都不报，自己玩", fx: { h: 4 }, r: "孩子在院子里挖了一个坑，说是在找恐龙。" }
+    ] },
+
+  { id: "phone", ic: "📱", g: "people", cond: function (S) { return kidIn(S, 10, 12); }, chance: 0.7,
+    title: "孩子想要手机", text: "「全班只有我没有手机！」你怀疑这句话不太准确。",
+    opts: [
+      { t: "给，但一起定规则", fx: { m: -250, h: 2 }, r: "冰箱上贴了一张全家签字的「手机约定」。" },
+      { t: "13 岁再说", fx: { h: -3 }, r: "孩子摔门了。第二天又好了。" },
+      { t: "给一个只能打电话的老手机", fx: { m: -40, h: 1 }, r: "孩子说这是「古董」，但每天都带着。" }
+    ] },
+
+  { id: "grandHelp", ic: "🧳", g: "people", cond: function (S) { return S.kids.length > 0 && kidIn(S, 0, 4) && S.par < 72; }, chance: 0.6,
+    title: "爸妈想来帮忙带娃", text: "视频里妈妈说：「我们来住一阵吧，帮你们看孩子。」",
+    opts: [
+      { t: "办探亲签证，来住三个月", fx: { m: -2500, h: 6, b: 2 }, r: "家里每天都有热饭。孩子学会了几句家乡话。" },
+      { t: "心领了，我们自己行", fx: { h: -3, b: -3 }, r: "你们俩轮流熬夜，黑眼圈像熊猫。" }
+    ],
+    tip: { k: "探亲签证", t: "父母来德国短期探亲用申根签证，180 天内最多停留 90 天。一般需要邀请函和覆盖申根的旅行医保。" } },
+
+  { id: "etf", ic: "📈", g: "money", cond: function (S) { return S.job >= 2 && S.y >= 2 && S.s.m >= 12000; }, chance: 0.6,
+    title: "钱放哪里", text: "同事午饭时都在聊 ETF 和定投。你的钱一直躺在活期账户里。",
+    opts: [
+      { t: "开一个每月定投计划", fx: { h: 1 }, set: ["etf"], r: "你设好了每月自动扣款，然后删掉了看行情的 App。" },
+      { t: "放 Tagesgeld 吃利息", fx: { m: 300 }, r: "利息不多，但很安心。" },
+      { t: "先不管", fx: {}, r: "钱还躺在那里。" }
+    ],
+    tip: { k: "理财免税额", t: "利息、分红这类投资收益，每人每年有 1000 欧免税额（Sparerpauschbetrag），要在银行或券商那里填 Freistellungsauftrag。游戏不构成投资建议。" } },
+
+  { id: "kirche", ic: "⛪", g: "money", cond: function (S) { return S.job >= 2 && S.y >= 1; }, chance: 0.4,
+    title: "工资单上多了一项", text: "仔细看工资单，有一项 Kirchensteuer。原来登记住址时，宗教那一栏填错了。",
+    opts: [
+      { t: "去改登记", fx: { m: 600, h: -2 }, r: "跑了一趟户籍处，从下个月起这一项没了。" },
+      { t: "不管了", fx: { m: -400 }, r: "每个月少一点，一年下来也不少。" }
+    ],
+    tip: { k: "教会税", t: "登记为教会成员的人要交教会税，是所得税的 8%（巴伐利亚、巴符）或 9%（其他州）。退出要去户籍处或地方法院办理。" } },
+
+  { id: "neighbor", ic: "🚪", g: "people", cond: function (S) { return S.y >= 1; }, every: 6, chance: 0.4,
+    title: "楼下邻居的纸条", text: "门上贴了一张纸条：「晚上十点以后请不要用洗衣机。」",
+    opts: [
+      { t: "送一盒巧克力，道歉", fx: { m: -10, n: 4, d: 1 }, r: "邻居后来帮你收了好几次快递。" },
+      { t: "敲门，一起喝杯咖啡", need: function (S) { return S.s.d >= 35; }, fx: { n: 7, d: 2 }, r: "原来 TA 早上五点要上班。你们聊了一小时。" },
+      { t: "当没看见", fx: { n: -4, h: -2 }, r: "楼道里碰见时，空气都是冷的。" }
+    ],
+    tip: { k: "安静时间", t: "很多房子的 Hausordnung 规定晚上 22 点到早上 6 点、以及周日要安静。具体看你的租房合同和楼里的规定。" } },
+
+  { id: "eigenbedarf", ic: "📦", g: "life", cond: function (S) { return S.home === "rent" && S.y >= 3; }, every: 8, chance: 0.3,
+    title: "房东要收回房子", text: "一封挂号信：房东的孩子要搬回来住，请你们在法定期限后搬走。",
+    opts: [
+      { t: "找 Mieterverein 帮忙看信", fx: { m: 1400, h: 2, d: 2 }, r: "律师帮你看了，理由成立，但房东多给了你几个月，还付了一笔搬家补偿。" },
+      { t: "马上开始找房", fx: { m: -2000, h: -8, b: -2 }, r: "看了 23 套房，终于签下了一套。离公司更远了。" }
+    ],
+    tip: { k: "房东自住", t: "房东可以因为自己或家人要住（Eigenbedarf）解约，但要写明理由，并遵守通知期（租得越久越长，最长 9 个月）。租客协会（Mieterverein）交年费就能做法律咨询。" } },
+
+  { id: "pet", ic: "🐾", g: "life", cond: function (S) { return S.y >= 3 && S.home !== "wg" && !S.f.pet; }, chance: 0.35,
+    title: "要不要养只宠物", text: "动物收容所（Tierheim）的网站上，有一只看着你的眼睛。",
+    opts: [
+      { t: "领养一只狗", fx: { m: -500, h: 8, b: 3 }, set: ["pet", "dog"], r: "领养前要面谈、家访，还要上狗狗课。现在你每天走一万步。" },
+      { t: "领养一只猫", fx: { m: -300, h: 7 }, set: ["pet", "cat"], r: "它第一天就霸占了你的键盘。" },
+      { t: "再想想", fx: {}, set: ["pet"], r: "你把网页加入了收藏夹。" }
+    ],
+    tip: { k: "养狗", t: "在德国养狗要交狗税（Hundesteuer），金额各城市不同，部分州还要求狗狗责任险。去收容所领养一般要面谈、签合同、付一笔领养费。" } },
+
+  { id: "creator", ic: "📸", g: "people", cond: function (S) { return S.y >= 2 && !S.f.creatorAsked; }, chance: 0.4,
+    title: "把德国生活发到网上？", text: "你的「德国踩坑笔记」在朋友圈很受欢迎。朋友说：「发小红书吧！」",
+    opts: [
+      { t: "认真做，每周更新", fx: { h: -3, n: 6 }, set: ["creatorAsked", "creator"], r: "第一篇 12 个赞，其中 3 个是你自己的小号。" },
+      { t: "想起来就发一篇", fx: { n: 2, h: 2 }, set: ["creatorAsked"], r: "你的主页成了一本随手写的日记。" },
+      { t: "算了，留着自己看", fx: {}, set: ["creatorAsked"], r: "备忘录里的踩坑清单越写越长。" }
+    ] },
+
+  { id: "volunteer", ic: "🤝", g: "people", cond: function (S) { return S.y >= 6 && S.s.d >= 45; }, chance: 0.4,
+    title: "社区找志愿者", text: "社区中心找人帮刚来的新移民看信、陪他们去政府办事。",
+    opts: [
+      { t: "每月去两次", fx: { n: 10, h: 6, m: -50 }, set: ["volunteer"], r: "第一次陪人去外管局，你比当事人还紧张。" },
+      { t: "在群里帮忙回答问题", fx: { n: 4, h: 2 }, r: "你的回答被置顶了。" },
+      { t: "最近太忙了", fx: {}, r: "你把海报拍下来，说等有空。" }
+    ] },
+
+  { id: "vote", ic: "🗳️", g: "amt", cond: function (S) { return S.st === "cit"; }, chance: 0.9,
+    title: "第一次在德国投票", text: "信箱里有一张投票通知书（Wahlbenachrichtigung）。",
+    opts: [
+      { t: "先做一遍 Wahl-O-Mat", fx: { d: 3, h: 3 }, r: "38 道题做完，你比很多老德国人还清楚各党的立场。" },
+      { t: "邮寄投票", fx: { h: 2 }, r: "你仔细折好选票，投进了黄色的邮筒。" },
+      { t: "周日去投票站", fx: { h: 4, n: 2 }, r: "投票站在孩子的学校里。投完顺手买了家长会卖的蛋糕。" }
+    ],
+    tip: { k: "投票", t: "德国国籍的公民可以在联邦、州和地方选举投票；欧盟公民可以投地方和欧洲议会选举。Wahl-O-Mat 是联邦政治教育中心做的立场对比工具。" } },
+
+  { id: "karneval", ic: "🎭", g: "life", cond: function (S) { return ["科隆", "杜塞尔多夫", "波恩", "亚琛"].indexOf(S.city.k) >= 0 && S.y >= 1; }, chance: 0.6,
+    title: "11 月 11 日 11 点 11 分", text: "同事们穿着奇装异服来上班。「今年 Karneval 你扮什么？」",
+    opts: [
+      { t: "扮成一个 Termin", fx: { n: 8, h: 6, m: -40 }, r: "你在胸前贴了一张「已约满」。全场最佳。" },
+      { t: "跟着去游行接糖", fx: { n: 4, h: 4, b: -1 }, r: "你接到了 2 公斤糖果和一束花。" },
+      { t: "在家关窗躲着", fx: { h: -1 }, r: "窗外的歌声一直唱到半夜。" }
+    ] },
+
+  { id: "diet", ic: "🥗", g: "life", cond: function (S) { return S.s.b < 55 && S.age >= 30; }, every: 5, chance: 0.7,
+    title: "医生的建议", text: "家庭医生看了你的化验单：「少熬夜，多运动，盐少一点。」",
+    opts: [
+      { t: "认真照做", fx: { b: 10, h: -2 }, r: "三个月后复查，医生点了点头。" },
+      { t: "买了一个运动手环", fx: { m: -150, b: 4 }, r: "手环每小时提醒你站起来。你站起来，然后又坐下了。" },
+      { t: "下次再说", fx: { b: -3 }, r: "你把化验单塞进了抽屉。" }
+    ] },
+
+  { id: "midlife", ic: "🌄", g: "life", cond: function (S) { return S.age >= 44 && S.age <= 52; }, chance: 0.5,
+    title: "45 岁了", text: "某天早上刮胡子或者化妆时，你忽然想：「就这样了吗？」",
+    opts: [
+      { t: "去走一段 Jakobsweg", fx: { m: -1500, b: 6, h: 10 }, r: "走了 300 公里，脚上起了泡，脑子却清楚了。" },
+      { t: "学一门乐器", fx: { m: -800, h: 6 }, r: "你报了大提琴课，班上其他学生都是十岁。" },
+      { t: "什么都不变，挺好", fx: { h: 3 }, r: "你泡了杯茶，觉得现在的日子也不错。" }
+    ] },
+
+  { id: "flohmarkt", ic: "🧺", g: "life", cond: function (S) { return S.y >= 2; }, every: 5, chance: 0.35,
+    title: "家里东西太多了", text: "地下室堆满了箱子，有一半你都不记得装了什么。",
+    opts: [
+      { t: "周末去跳蚤市场摆摊", fx: { m: 180, n: 4, d: 2 }, r: "砍价全用德语。最后连箱子都卖掉了。" },
+      { t: "放到 Kleinanzeigen 上", fx: { m: 250, h: -2 }, r: "17 个人问「还在吗」，只有 1 个人真来了。" },
+      { t: "放门口写「zu verschenken」", fx: { n: 2, h: 3 }, r: "半小时后，东西全被邻居们领走了。" }
+    ] }
+]);
+
+/* ---------- more automatic events (v4) ---------- */
+LIFE.autos = LIFE.autos.concat([
+  { id: "pfand", once: 1, ic: "🍾", g: "life", cond: function (S) { return S.y === 0; }, t: "你攒了一整袋空瓶子，在超市的回收机里换回了 6 欧。", fx: { m: 6, h: 2 },
+    tip: { k: "Pfand", t: "饮料瓶和罐子大多有押金（Pfand），一次性瓶罐 0.25 欧，超市的回收机就能退。" } },
+  { id: "elster", once: 1, ic: "🔐", g: "amt", cond: function (S) { return S.y >= 1 && S.job >= 2; }, t: "你注册了 ELSTER 报税账户。激活码是寄信来的，又等了两周。", fx: { d: 1, h: -1 },
+    tip: { k: "ELSTER", t: "在网上报税用官方的 ELSTER，注册后激活码会邮寄到家，大约要一到两周。" } },
+  { id: "nebenkosten", ic: "🧾", g: "money", cond: function (S) { return S.home === "rent" && S.y >= 1; }, w: 1, t: function (S) { return S.y % 2 ? "年度 Nebenkosten 结算到了：要补交 380 欧。" : "年度 Nebenkosten 结算到了：退回 120 欧！"; }, fx: function (S) { return { m: S.y % 2 ? -380 : 120, h: S.y % 2 ? -2 : 2 }; },
+    tip: { k: "杂费结算", t: "房东每年要给一份 Nebenkostenabrechnung，必须在结算期结束后 12 个月内寄到。看不懂可以请租客协会帮忙查。" } },
+  { id: "handwerker", ic: "🔧", g: "life", cond: function (S) { return S.y >= 1; }, w: 1, t: "水龙头坏了。最早的维修师傅约在 6 周后。你学会了在 YouTube 上自己修。", fx: { h: -2, d: 1 } },
+  { id: "paket", ic: "📦", g: "life", cond: function () { return true; }, w: 1, t: "快递单上写着「已放在邻居处」。你挨家挨户敲门，在四楼找到了它。", fx: { n: 2 } },
+  { id: "vertrag", once: 1, ic: "📶", g: "money", cond: function (S) { return S.y >= 2; }, t: "手机合约到期，你发现它自动续了。好在现在提前一个月就能取消。", fx: { m: -60 },
+    tip: { k: "合约续约", t: "2021 年 12 月起，手机、网络合约过了最短期限、自动续约之后，可以随时取消，提前一个月通知就行。" } },
+  { id: "heat", ic: "🥵", g: "life", cond: function (S) { return S.y >= 1; }, w: 1, t: "热浪来了，35 度，家里没有空调。你买了一台电风扇，排了很久才买到。", fx: { h: -3, b: -2, m: -60 } },
+  { id: "rain", ic: "🌧️", g: "life", cond: function (S) { return S.home === "own"; }, w: 1, t: "暴雨过后，地下室进水了。你和邻居一起拿桶往外舀了一晚上。", fx: { m: -800, n: 3, b: -1 } },
+  { id: "spargel", ic: "🌱", g: "life", cond: function (S) { return S.y >= 1; }, w: 1, t: "白芦笋季到了，路边都是卖 Spargel 的小摊。你终于学会了配 Hollandaise 酱。", fx: { h: 3, m: -25 } },
+  { id: "glueh", ic: "🍷", g: "people", cond: function (S) { return S.y >= 1; }, w: 1, t: "和同事去圣诞市场喝热红酒。杯子押金 3 欧，你把杯子留下当了纪念。", fx: { n: 3, h: 3, m: -10 } },
+  { id: "sommerfest", ic: "🎪", g: "people", cond: function (S) { return S.job >= 2; }, w: 1, t: "公司夏日派对上，你和老板聊了一晚上烧烤。", fx: { n: 4, h: 2 } },
+  { id: "bruecke", ic: "🗓️", g: "life", cond: function (S) { return S.job >= 2; }, w: 1, t: "你把 Brückentag 和公众假期连在一起，用 3 天年假休了 9 天。", fx: { h: 5, b: 1 } },
+  { id: "aufenthalt", ic: "🪪", g: "amt", cond: function (S) { return S.st === "work" || S.st === "dep"; }, w: 1, t: "居留卡要延期了。外管局的邮件三周后才回，好在旧卡到期前拿到了新卡。", fx: { h: -4 },
+    tip: { k: "居留延期", t: "居留到期前就要申请延期，最好提前几个月。按时递交申请后，就算还没批下来，一般也会给一张证明（Fiktionsbescheinigung）让你合法停留。" } },
+  { id: "steuerklasse", once: 1, ic: "💶", g: "money", cond: function (S) { return S.used && S.used.a_wedding; }, t: "结婚后，你们研究了好几个晚上的税卡组合。", fx: { m: 600, d: 1 },
+    tip: { k: "税卡", t: "结婚后夫妻可以选 IV/IV 或 III/V 这类税卡组合（Steuerklasse），只影响每月预扣，年底报税时会多退少补。" } },
+  { id: "haftUse", once: 1, ic: "💥", g: "money", cond: function (S) { return S.f.haft || S.f.noHaft; }, chance: function () { return 0.5; }, t: function (S) { return S.f.haft ? "你不小心把朋友的笔记本电脑碰到了地上。责任险赔了，你只交了一封邮件。" : "你不小心把朋友的笔记本电脑碰到了地上。没有责任险，你自己掏了钱。"; }, fx: function (S) { return S.f.haft ? { h: 2 } : { m: -900, h: -3 }; } },
+  { id: "dogWalk", ic: "🐕", g: "life", cond: function (S) { return S.f.dog; }, w: 3, t: "每天早晚遛狗，风雨无阻。公园里遛狗的人都认识你了。", fx: { b: 4, n: 3, h: 2, m: -600 } },
+  { id: "catLife", ic: "🐈", g: "life", cond: function (S) { return S.f.cat; }, w: 2, t: "猫把你买的猫窝当成了摆设，天天睡在纸箱里。", fx: { h: 4, m: -400 } },
+  { id: "creatorUp", ic: "📸", g: "people", cond: function (S) { return S.f.creator; }, w: 3, t: function (S) { return S.s.n >= 60 ? "你那篇「德国看病全流程」火了，私信里全是感谢。" : "你又更新了一篇，涨了 30 个粉。"; }, fx: { n: 4, h: 2 } },
+  { id: "etfUp", ic: "📈", g: "money", cond: function (S) { return S.f.etf; }, w: 3, t: "今年行情不错，定投账户涨了一截。", fx: { m: 2500, h: 2 } },
+  { id: "etfDown", ic: "📉", g: "money", cond: function (S) { return S.f.etf; }, w: 1, t: "今年行情很差，账户一片绿。你忍住了没有卖。", fx: { m: -1500, h: -3 } },
+  { id: "dtTrip", ic: "🚆", g: "life", cond: function (S) { return S.f.dt; }, w: 2, t: "周末拿着德国票坐区域火车去了一个小镇，一分钱车票都没多花。", fx: { h: 4 } },
+  { id: "bikeRain", ic: "🚲", g: "life", cond: function (S) { return S.f.bikeC; }, w: 2, t: "骑车上班第三年，你已经能分辨十几种雨了。", fx: { b: 3, h: -1 } },
+  { id: "laterne", ic: "🏮", g: "people", cond: function (S) { return kidIn(S, 3, 7); }, w: 2, t: "11 月的 Laternenumzug，孩子提着自己做的灯笼，跟着唱了一路歌。", fx: { h: 5, n: 2 } },
+  { id: "kidBday", ic: "🎂", g: "people", cond: function (S) { return kidIn(S, 4, 10); }, w: 2, t: "孩子的生日派对来了 12 个小朋友，你们家客厅变成了战场。", fx: { h: 3, n: 4, m: -150 } },
+  { id: "elternabend", ic: "🏫", g: "amt", cond: function (S) { return kidIn(S, 6, 16); }, w: 1, t: function (S) { return S.s.d >= 50 ? "家长会上你听懂了 90%，还举手问了个问题。" : "家长会开了两小时，你听懂了「下周带拖鞋」。"; }, fx: { d: 2 } },
+  { id: "klassenfahrt", ic: "🚌", g: "money", cond: function (S) { return kidIn(S, 9, 16); }, w: 1, t: "孩子的 Klassenfahrt 要交 380 欧。孩子回来晒黑了，还交到了好朋友。", fx: { m: -380, h: 2 } },
+  { id: "spange", once: 1, ic: "🦷", g: "money", cond: function (S) { return kidIn(S, 10, 13); }, t: "牙医说孩子要戴牙套。医保报一部分，家里还是要出一笔。", fx: { m: -1200 },
+    tip: { k: "儿童牙套", t: "18 岁以下矫正牙齿，公立医保在一定严重程度以上会承担，通常先由家长垫付 20%（第二个孩子 10%），治疗顺利完成后退还。" } },
+  { id: "kidCorrect", once: 1, ic: "🗣️", g: "people", cond: function (S) { return kidIn(S, 6, 12); }, t: "孩子开始纠正你的德语发音：「不是 Brötchen，是 Bröööt-chen！」", fx: { h: 3, d: 2 } },
+  { id: "kidSick", ic: "🤧", g: "life", cond: function (S) { return kidIn(S, 1, 6); }, w: 2, t: "Kita 的病毒又带回家了。全家轮流发烧了两周。", fx: { b: -4, h: -3 },
+    tip: { k: "孩子生病请假", t: "孩子生病需要照顾时，有法定医保的父母可以请 Kinderkrankentage，由医保发 Kinderkrankengeld，需要医生开证明。" } },
+  { id: "kidOut", once: 1, ic: "🏡", g: "people", cond: function (S) { return kidIn(S, 19, 21); }, t: "孩子搬出去住了。你站在空房间门口，想起 Schultüte 的那一天。", fx: { h: -4, m: 1500 } },
+  { id: "kidCall", ic: "📞", g: "people", cond: function (S) { return kidIn(S, 20, 60); }, w: 2, t: "孩子周日打来视频电话，三种语言混着说。", fx: { h: 4 } },
+  { id: "grandVideo", ic: "📹", g: "people", cond: function (S) { return S.kids.length > 0 && S.par < 85; }, w: 1, t: "每周日早上，孩子和国内的爷爷奶奶或外公外婆视频。屏幕两边都在笑。", fx: { h: 3 } },
+  { id: "par80", once: 1, ic: "🎉", g: "people", cond: function (S) { return S.par >= 80; }, t: "爸妈 80 大寿，你请了两周假回国。全家拍了一张大合照。", fx: { m: -2500, h: 8 } },
+  { id: "skin", once: 1, ic: "🔍", g: "life", cond: function (S) { return S.age >= 35; }, t: "你去做了皮肤癌筛查。医生拿放大镜看了你全身的痣，一切正常。", fx: { b: 2 },
+    tip: { k: "皮肤癌筛查", t: "公立医保 35 岁起每两年可以免费做一次皮肤癌筛查（Hautkrebs-Screening）。" } },
+  { id: "glasses", once: 1, ic: "👓", g: "life", cond: function (S) { return S.age >= 45; }, t: "看菜单要把手机拿远一点了。你配了第一副老花镜。", fx: { m: -250, b: -1 } },
+  { id: "flu", ic: "💉", g: "life", cond: function (S) { return S.age >= 60; }, w: 2, t: "秋天去家庭医生那里打了流感疫苗。", fx: { b: 3 },
+    tip: { k: "流感疫苗", t: "德国疫苗委员会（STIKO）建议 60 岁以上的人每年秋天打流感疫苗，公立医保支付。" } },
+  { id: "sperr", ic: "🛋️", g: "life", cond: function (S) { return S.y >= 1; }, w: 1, t: "Sperrmüll 日，你在路边捡到了一把很好的椅子。邻居说那是 70 年代的设计款。", fx: { h: 3 } },
+  { id: "klein", once: 1, ic: "🌻", g: "life", cond: function (S) { return S.y >= 8 && S.home !== "own"; }, t: "你排了五年的 Kleingarten 终于轮到了。周末种菜，平日浇水。", fx: { h: 8, b: 4, m: -400, n: 3 } },
+  { id: "volunteerLater", ic: "🤝", g: "people", cond: function (S) { return S.f.volunteer; }, w: 2, t: "你陪过的那家人发来消息：他们的孩子也上学了。", fx: { h: 6, n: 3 } },
+  { id: "promoRumor", ic: "☕", g: "people", cond: function (S) { return S.job >= 2 && S.s.n >= 50; }, w: 1, t: "茶水间的消息比内部邮件早一周。你提前知道了部门重组的事。", fx: { n: 2, h: 1 } }
+]);
