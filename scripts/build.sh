@@ -4,5 +4,6 @@
 set -e
 cd "$(dirname "$0")/.."
 rm -rf dist && mkdir -p dist
-(cd src && zip -qr -X ../dist/yongchuang-deguo.zip index.html style.css data.js life.js game.js fonts)
+node scripts/check.js
+(cd src && zip -qr -X ../dist/yongchuang-deguo.zip index.html style.css data.js life.js fp.js game.js fonts)
 unzip -l dist/yongchuang-deguo.zip

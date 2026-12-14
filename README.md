@@ -47,4 +47,4 @@ same code get the same start; mini-games stay skill-based.
 - Game: https://spikinglabs.github.io/red-tool-life-game/src/
 - Admin (content stats, choice map): https://spikinglabs.github.io/red-tool-life-game/admin/
 
-The admin page reads `src/data.js` and `src/life.js` directly, so it always matches the game.
+The admin page reads `src/data.js` and `src/life.js` directly, so it always matches the game. Both show the same 内容指纹 (src/fp.js). `scripts/build.sh` runs `scripts/check.js`, which fails the build if a life choice, auto event or ending is missing from the admin page.

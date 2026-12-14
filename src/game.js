@@ -288,7 +288,7 @@
     window.scrollTo(0, 0);
   }
   function foot() {
-    return '<footer class="foot"><button class="sound" data-act="sound" aria-pressed="' + sound.on + '">' + (sound.on ? "♪ 声音开" : "♪ 声音关") + "</button><span>Allo Land · 德国生活有路标</span></footer>";
+    return '<footer class="foot"><button class="sound" data-act="sound" aria-pressed="' + sound.on + '">' + (sound.on ? "♪ 声音开" : "♪ 声音关") + "</button><span>Allo Land · 德国生活有路标</span></footer>" + '<p class="fpv">内容版 ' + (typeof CONTENT_FP === "string" ? CONTENT_FP : "-") + "</p>";
   }
 
   /* Start screen */

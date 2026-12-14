@@ -57,6 +57,7 @@ svg text{font-family:inherit}
 .flow{background:var(--card);border:1.5px solid var(--ink);border-radius:16px;padding:8px;overflow-x:auto}
 .flow svg{display:block;min-width:720px;width:100%;height:auto}
 @media(max-width:600px){h1{font-size:32px}.month{grid-template-columns:54px minmax(0,1fr)}}
+.fp{font-size:15px}.fp b{background:var(--gold,#ffcc00);border:2px solid #17191b;border-radius:6px;padding:2px 8px;font-family:monospace;font-size:17px}
 </style>
 </head>
 <body>
@@ -69,6 +70,7 @@ svg text{font-family:inherit}
 <nav class="scroll"><a href="#stats">统计</a><a href="#start">开局</a><a href="#year">落地第一年</a><a href="#year-end">第一年结局</a><a href="#life">德漂人生</a><a href="#path">居留路线图</a><a href="#lanes">人生主线</a><a href="#links">长期影响</a><a href="#life-end">人生结局</a></nav>
 
 <h2 id="stats">内容统计</h2>
+<p class="fp">内容指纹 <b id="fp"></b> · 游戏首页底部显示同一个码，就是同一版内容。</p>
 <p class="lead">游戏里每样东西有多少。小工具不能联网，所以这里统计的是设计内容，不是玩家数据。</p>
 <div id="statTable"></div>
 
@@ -127,6 +129,7 @@ svg text{font-family:inherit}
 </main>
 <script src="../src/data.js"></script>
 <script src="../src/life.js"></script>
+<script src="../src/fp.js"></script>
 <script>
 {
 const G = window.GAME, L = window.LIFE;
@@ -140,6 +143,7 @@ const WHO = { stu: "留学生", dev: "码农", fam: "陪读家属", kid: "带娃
 const optCount = G.events.reduce((a, e) => a + e.choices.length, 0), lifeOpt = L.choices.reduce((a, c) => a + c.opts.length, 0);
 const tipsY = G.events.filter(e => e.tip).length, tipsL = L.choices.filter(c => c.tip).length + L.autos.filter(a => a.tip).length;
 const perkPairs = (() => { let n = 0; G.perks.forEach((a, i) => G.perks.forEach((b, j) => { if (j > i && (a.good || b.good)) n++; })); return n; })();
+document.getElementById("fp").textContent = CONTENT_FP;
 const ROWS = [
   ["名字", [["姓", G.surnames.length], ["名", G.given.length], ["名字组合", G.surnames.length * G.given.length], ["朋友的名字", G.friendNames.length]]],
   ["开局", [["身份", G.roles.length], ["城市", G.cities.length], ["性格", G.traits.length], ["锦囊", G.perks.length], ["锦囊两两组合", perkPairs], ["开局组合（不算名字）", G.roles.length * G.cities.length * G.traits.length * perkPairs]]],
@@ -188,11 +192,12 @@ const C = {
 };
 const LANES = [
   { k: "居留", c: "var(--blue)", ch: ["grad", "hunt", "pr", "citizen"], au: ["anm", "sid", "depCourse", "depWork", "depFull", "depPr"] },
-  { k: "工作与钱", c: "var(--green)", ch: ["grind", "move", "path", "startup", "layoff", "sabbatical"], au: ["werk", "tax1", "raise", "promote", "phdDone", "burnout", "startupOut", "side", "friendBack", "rente"] },
+  { k: "工作与钱", c: "var(--green)", ch: ["grind", "move", "path", "startup", "layoff", "sabbatical"], au: ["werk", "tax1", "tax", "raise", "promote", "phdDone", "burnout", "startupOut", "side", "friendBack", "rente", "retireSoon"] },
   { k: "家与车", c: "var(--brown)", ch: ["home0", "buy", "license", "car"], au: ["mortgage", "zins", "houseWork", "tuv", "energy", "gez"] },
   { k: "伴侣与孩子", c: "var(--red)", ch: ["partner", "kids", "zh", "school"], au: ["wedding", "born", "kita", "school1", "kidDe", "kidHelp", "kidTeen", "abi"] },
   { k: "父母", c: "#7a5fa0", ch: ["parVisit", "parIll"], au: ["parentsOld", "parCameLater", "homeTrip"] },
   { k: "健康", c: "#0e7c86", ch: [], au: ["back", "pollen", "run", "teeth", "bp", "bike", "burnout", "check35"] },
+  { k: "日常和节日", c: "#5b6066", ch: [], au: ["winter1", "sunday", "trash", "strike", "late", "birthday", "garden", "xmas", "spring"] },
   { k: "德语、朋友和自己", c: "#b8860b", ch: ["german", "verein", "lowmood", "retirePlan"], au: ["deUp", "deDrift", "dream", "helpNew", "vereinLater", "where", "missed", "gp", "check35", "scam"] }
 ];
 const ch = id => L.choices.find(c => c.id === id), au = id => L.autos.find(a => a.id === id);
