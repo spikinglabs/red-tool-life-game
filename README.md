@@ -44,7 +44,10 @@ same code get the same start; mini-games stay skill-based.
 
 ## Test online
 
-- Game: https://spikinglabs.github.io/red-tool-life-game/src/
-- Admin (content stats, choice map): https://spikinglabs.github.io/red-tool-life-game/admin/
+- Game: https://spikinglabs.com/red-tool-life-game/src/
+- Admin (content stats, choice map, money rules): https://spikinglabs.com/red-tool-life-game/admin/
+- Every pull request gets a preview at https://spikinglabs.com/red-tool-life-game/pr-preview/pr-<number>/ (link posted on the PR).
 
-The admin page reads `src/data.js` and `src/life.js` directly, so it always matches the game. Both show the same 内容指纹 (src/fp.js). `scripts/build.sh` runs `scripts/check.js`, which fails the build if a life choice, auto event or ending is missing from the admin page.
+`main` deploys to the `gh-pages` branch (`.github/workflows/pages.yml`); previews come from `.github/workflows/preview.yml`. GitHub Pages must serve the `gh-pages` branch, root folder. `scripts/site.sh` builds the site and runs the money tests and the admin check first.
+
+The admin page reads `src/data.js`, `src/life.js` and `src/money.js` directly, so it always matches the game. Both show the same 内容指纹 (src/fp.js). `scripts/build.sh` (Xiaohongshu ZIP) and `scripts/site.sh` run `scripts/check.js`, which fails if a life choice, auto event or ending is missing from the admin page.
