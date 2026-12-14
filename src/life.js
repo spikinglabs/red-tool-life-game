@@ -650,3 +650,10 @@ LIFE.autos = LIFE.autos.concat([
   { id: "zooCard", once: 1, ic: "🦒", g: "money", cond: function (S) { return kidIn(S, 2, 10); }, t: "你算了算，买了一张动物园家庭年卡。去三次就回本。", fx: { m: -180, h: 3 } },
   { id: "zooAgain", ic: "🦒", g: "life", cond: function (S) { return S.used && S.used.a_zooCard && kidIn(S, 2, 12); }, w: 2, t: "年卡又用了一次。孩子已经能说出每只动物的名字了。", fx: { h: 3, d: 1 } }
 ]);
+
+/* Month in which an event happens (1-12). Others get a random month; a year is played in month order. */
+LIFE.season = {
+  winter1: 12, xmas: 12, glueh: 12, karussell: 12, laterne: 11, karneval: 11, rodeln: 1, spring: 4, pollen: 4, spargel: 5,
+  strawberry: 6, heat: 7, wasser: 7, ferien: 6, vacation: 3, sommerfest: 7, flu: 10, tax: 5, tax1: 5, elster: 4,
+  nebenkosten: 9, school1: 9, kita: 8, abi: 6, klassenfahrt: 5, birthday: 1, kidBday: 3, bruecke: 5, energy: 2, rain: 8, garden: 6
+};

@@ -143,7 +143,7 @@
     } else {
       run.dMonths = pickDecisionMonths(rng);
     }
-    run.hist.push({ t: mode === "life" ? run.age + "岁" : "落地", s: copy(run.s) });
+    run.hist.push({ t: mode === "life" ? "2026" : "落地", s: copy(run.s) });
     planNext();
   }
   function pickDecisionMonths(rng) {
@@ -229,7 +229,16 @@
       if (rng() < (pool[k].chance || 0.5)) { cs.push(pool[k]); pool.splice(k, 1); want--; }
     }
     cs.forEach(function (c) { q.push({ type: "ldecide", c: c }); });
-    q.push({ type: "yearEnd" });
+    /* Give every line of the year a month, seasonal ones where they belong, and play them in order. */
+    var SEASON = L.season || {};
+    q.slice(1).forEach(function (it) {
+      var id = it.a ? it.a.id : it.c ? it.c.id : null;
+      it.mo = (id && SEASON[id]) || (it.mo0 || 1 + Math.floor(rng() * 11));
+    });
+    var head = q.shift();
+    q.sort(function (a, b) { return a.mo - b.mo; });
+    q.unshift(head);
+    q.push({ type: "yearEnd", mo: 12 });
     run.queue = q;
   }
   function planNext() { if (run.mode === "life") planYearLife(); else planMonthYear(); }
@@ -283,7 +292,7 @@
       if (run.home === "own") parts.push("有房");
       if (run.partner) parts.push("有 TA");
       if (run.kids.length) parts.push(run.kids.filter(function (k) { return k >= 0; }).length + " 个孩子");
-      return '<div class="lifebar"><b>' + (2026 + run.y) + "</b><span>" + run.age + " 岁 · 第 " + (run.y + 1) + " 年</span><i>" + esc(parts.join(" · ")) + "</i></div>";
+      return '<div class="lifebar"><b>' + (2026 + run.y) + "</b><span>" + (run.lifeMonth || 1) + " 月 · " + run.age + " 岁 · 第 " + (run.y + 1) + " 年</span><i>" + esc(parts.join(" · ")) + "</i></div>";
     }
     var h = '<div class="road">';
     for (var i = 1; i <= 12; i++) {
@@ -373,6 +382,11 @@
     });
     return h ? '<span class="dls">' + h + "</span>" : "";
   }
+  function whenTag() {
+    if (!run) return "";
+    if (run.mode === "life") return (2026 + run.y) + "年" + (run.lifeMonth || 1) + "月 · " + run.age + "岁";
+    return "2026年" + Math.min(run.month, 12) + "月";
+  }
   function addLine(o) {
     var feed = document.getElementById("feed"); if (!feed) return;
     var li = document.createElement("li");
@@ -383,7 +397,7 @@
     } else {
       li.className = "line" + (o.moment ? " mom" : "") + (o.choice ? " chosen" : "") + (clock.ff ? "" : " in");
       li.style.setProperty("--g", g.c);
-      li.innerHTML = '<span class="ic">' + (o.ic || "📍") + "</span><div>" +
+      li.innerHTML = '<span class="ic">' + (o.ic || "📍") + "</span><div>" + '<time class="when">' + esc(whenTag()) + "</time>" +
         (o.title ? "<b>" + esc(o.title) + "</b>" : "") +
         (o.pick ? '<em class="pick">你选了：' + esc(o.pick) + "</em>" : "") +
         "<p>" + esc(o.t) + "</p>" + (o.note ? '<p class="note">🌶️ ' + esc(o.note) + "</p>" : "") + deltaHTML(o.fx) +
@@ -411,6 +425,7 @@
     if (run.ended) return;
     var it = run.queue.shift();
     if (!it) { planNext(); it = run.queue.shift(); }
+    if (it.mo) run.lifeMonth = it.mo;
     if (it.type === "divider") { addLine({ divider: true, t: it.t, sub: it.sub }); if (!clock.ff) tone([523], 0.06, "sine"); }
     else if (it.type === "moment") { var r0 = applyFx(it.mo.fx || {}); addLine({ ic: it.mo.ic, moment: true, t: it.mo.t, fx: r0.fx, note: r0.note }); }
     else if (it.type === "auto") autoYear(it.ev);
@@ -564,7 +579,7 @@
     run.yearMood.push(mood);
     addLine({ ic: "📒", g: "money", title: (2026 + run.y) + " 年终", t: LIFE_YEAR_TEXT(r, refundNow, pay), fx: res.fx });
     run.y++; run.age++; run.par++;
-    run.hist.push({ t: run.age + "岁", s: copy(run.s) });
+    run.hist.push({ t: (2026 + run.y) + "", s: copy(run.s) });
     run.kids = run.kids.map(function (k) { return k + 1; });
     if (run.st === "work" || run.job >= 2) run.worked = (run.worked || 0) + 1;
     run.yearStart = copy(run.s);
@@ -599,7 +614,7 @@
   function openSheet(g, ic, title, text, opts) {
     stopClock();
     var sh = document.getElementById("sheet");
-    sh.innerHTML = '<article class="card ev decide pop" style="--g:' + g.c + '"><div class="ev-top"><span class="chip">要做个决定 · ' + g.k + '</span><span class="ev-ic">' + (ic || "📍") + "</span></div><h2>" + esc(title) + "</h2><p>" + esc(text) + '</p><div class="choices">' + opts + "</div></article>";
+    sh.innerHTML = '<article class="card ev decide pop" style="--g:' + g.c + '"><div class="ev-top"><span class="chip">' + esc(whenTag()) + " · 要做个决定 · " + g.k + '</span><span class="ev-ic">' + (ic || "📍") + "</span></div><h2>" + esc(title) + "</h2><p>" + esc(text) + '</p><div class="choices">' + opts + "</div></article>";
     tone([392, 523], 0.25, "sine", 0.15); buzz("light");
     sh.scrollIntoView ? window.scrollTo(0, 0) : null;
   }
