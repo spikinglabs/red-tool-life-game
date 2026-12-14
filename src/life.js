@@ -89,15 +89,26 @@ LIFE.choices = [
       { t: "再等等", fx: {}, r: "不急，日子还长。", fn: function (S) { S.kidAsk = S.y; } },
       { t: "我们就两个人", set: ["nokids"], fx: { h: 4 }, r: "两个人的生活，也是完整的生活。" }
     ],
-    tip: { k: "生孩子", t: "父母双方都可以休 Elternzeit，最长到孩子 3 岁；Elterngeld 一般拿 12 个月，两人都休最多 14 个月。" } },
+    tip: { k: "生孩子", t: "按联邦统计局 2018 年的数字，有一个孩子的夫妻每月在孩子身上花 679 欧（6 岁前）到 953 欧（12 到 17 岁），现在只会更多。父母双方都可以休 Elternzeit，最长到孩子 3 岁；Elterngeld 一般拿 12 个月，两人都休最多 14 个月。" } },
 
-  { id: "car", ic: "🚗", g: "money", cond: function (S) { return S.y >= 2 && !S.f.carAsked; }, chance: 0.4,
-    title: "买不买车", text: "周末想去郊外，公共交通要换三次车。",
+  { id: "license", ic: "🚦", g: "money", cond: function (S) { return S.y >= 1 && !S.f.licAsked; }, chance: 0.4,
+    title: "考德国驾照", text: "中国驾照早就过了 6 个月的期限。想开车，就得在德国重新考。",
+    opts: [
+      { t: "报驾校，认真考", fx: { h: -8, d: 3 }, set: ["licAsked"], r: "", fn: function (S, R) {
+        S.f.license = true;
+        if (R() < 0.35 + S.s.d / 300) { S.s.m -= 3500; return "急救课、视力、一千多道理论题、十几节练车课，一次全过。花了 3500 欧，和小半年的周末。"; }
+        S.s.m -= 4300; S.s.h -= 6; return "路考第一次没过，考官说你在右边有路口时没让右。补课、重考，一共花了 4300 欧。"; } },
+      { t: "先不考了", fx: {}, set: ["licAsked"], r: "公共交通也能活。" }
+    ],
+    tip: { k: "考驾照", t: "在德国考驾照平均约 3500 欧，没一次过还要再加几百。理论考试可用德语、英语等 12 种语言，没有中文。中国驾照登记常住后最多用 6 个月。" } },
+
+  { id: "car", ic: "🚗", g: "money", cond: function (S) { return S.y >= 2 && S.f.license && !S.f.carAsked; }, chance: 0.5,
+    title: "买不买车", text: "驾照终于到手了。周末想去郊外，公共交通要换三次车。",
     opts: [
       { t: "买辆二手车", fx: { m: -9000, h: 6 }, set: ["carAsked", "car"], r: "你开着它去了阿尔卑斯山。" },
-      { t: "办 Deutschlandticket", fx: { m: -760, h: 2 }, set: ["carAsked"], r: "全国短途车随便坐，晚点也算风景。" }
+      { t: "办 Deutschlandticket，偶尔租车", fx: { m: -760, h: 2 }, set: ["carAsked"], r: "全国短途车随便坐，晚点也算风景。" }
     ],
-    tip: { k: "用车", t: "Deutschlandticket 2026 年每月 63 欧，全国短途公共交通都能坐。中国驾照登记常住后最多用 6 个月，之后要换德国驾照。" } },
+    tip: { k: "用车", t: "Deutschlandticket 2026 年每月 63 欧，全国短途公共交通都能坐。" } },
 
   { id: "grind", ic: "🔥", g: "trap", cond: function (S) { return S.job >= 2 && S.y - (S.grindAsk || -9) >= 3; }, chance: 0.4,
     title: "项目赶工", text: "老板问你，这个季度能不能多扛一个项目。做好了，升职有戏。",

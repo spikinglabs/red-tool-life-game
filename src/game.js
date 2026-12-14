@@ -511,7 +511,13 @@
   function yearEnd() {
     var pay = L.pay[run.job] || 0;
     if (run.partner) pay += (run.role.id === "fam" || run.role.id === "kid") ? 4000 : 2500;
-    var kidCost = run.kids.filter(function (k) { return k >= 0 && k < 19; }).length * 1500;
+    /* Destatis EVS 2018: couples spend 679 € a month on a child under 6, 786 € at 6-11, 953 € at 12-17;
+       a second child costs about two thirds of the first. Minus Kindergeld 259 € (2026). */
+    var kidCost = 0;
+    run.kids.filter(function (k) { return k >= 0 && k < 19; }).forEach(function (k, i) {
+      var month = (k < 6 ? 679 : k < 12 ? 786 : 953) * (i === 0 ? 1 : 0.67) - 259;
+      kidCost += Math.round(month * 12 / 100) * 100;
+    });
     var fx = { m: pay - kidCost + run.city.rent * 3 };
     var hh = -4;
     if (run.partner) hh += 2;
@@ -534,7 +540,7 @@
   }
   function LIFE_YEAR_TEXT(pay, kidCost) {
     var bits = [(run.partner ? "两个人" : L.jobName[run.job]) + "，这一年" + (pay > 0 ? "存下 " + euro(pay) : "勉强收支平衡")];
-    if (kidCost) bits.push("孩子开销 " + euro(kidCost));
+    if (kidCost) bits.push("孩子开销 " + euro(kidCost) + "（已扣掉 Kindergeld）");
     return bits.join("，") + "。";
   }
 
