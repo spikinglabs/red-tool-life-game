@@ -113,8 +113,8 @@ LIFE.choices = [
   { id: "grind", ic: "🔥", g: "trap", cond: function (S) { return S.job >= 2 && S.y - (S.grindAsk || -9) >= 3; }, chance: 0.4,
     title: "项目赶工", text: "老板问你，这个季度能不能多扛一个项目。做好了，升职有戏。",
     opts: [
-      { t: "拼一把", fx: { m: 3000, h: -10 }, r: "项目上线了，你瘦了五斤。", fn: function (S) { S.grindAsk = S.y; S.grind = (S.grind || 0) + 1; S.promo = (S.promo || 0) + 0.15; } },
-      { t: "按时下班，做好手头的", fx: { h: 4 }, r: "老板说可以理解。周末你去湖边坐了一下午。", fn: function (S) { S.grindAsk = S.y; } }
+      { t: "拼一把", fx: { m: 3000, h: -10, b: -6 }, r: "项目上线了，你瘦了五斤。", fn: function (S) { S.grindAsk = S.y; S.grind = (S.grind || 0) + 1; S.promo = (S.promo || 0) + 0.15; } },
+      { t: "按时下班，做好手头的", fx: { h: 4, b: 2 }, r: "老板说可以理解。周末你去湖边坐了一下午。", fn: function (S) { S.grindAsk = S.y; } }
     ] },
 
   { id: "move", ic: "🧳", g: "life", cond: function (S) { return S.job >= 2 && S.y >= 3 && !S.f.moved; }, chance: 0.3,
@@ -146,7 +146,7 @@ LIFE.choices = [
     opts: [
       { t: "按老师的推荐来", fx: { h: 4 }, set: ["schoolAsked"], r: "孩子在新学校过得很自在。" },
       { t: "让孩子自己选", fx: { h: 6, d: 2 }, set: ["schoolAsked", "kidChose"], r: "孩子选了离好朋友最近的那所。" },
-      { t: "一定要上 Gymnasium", fx: { h: -6, m: -1500 }, set: ["schoolAsked", "tutor"], r: "请了家教，全家都很紧张。" }
+      { t: "一定要上 Gymnasium", fx: { h: -6, m: -1500, b: -2 }, set: ["schoolAsked", "tutor"], r: "请了家教，全家都很紧张。" }
     ],
     tip: { k: "分流", t: "大多数州小学四年级后分流（柏林、勃兰登堡是六年级），老师会给推荐，各州规则不同。以后也可以在不同学校之间转。" } },
 
@@ -164,7 +164,7 @@ LIFE.choices = [
     opts: [
       { t: "马上请假回国几周", fx: { m: -3000, h: -6, n: 2 }, set: ["parIllAsked"], r: "你在医院陪了三周。回来时，同事帮你把工作都顶住了。" },
       { t: "搬回国，离家近一点", set: ["parIllAsked"], leave: "family", r: "你开始打包。这一次，是为了家。" },
-      { t: "请亲戚照顾，远程安排", fx: { h: -14, m: -1500 }, set: ["parIllAsked"], r: "每天视频，每晚都睡不踏实。" }
+      { t: "请亲戚照顾，远程安排", fx: { h: -14, m: -1500, b: -4 }, set: ["parIllAsked"], r: "每天视频，每晚都睡不踏实。" }
     ] },
 
   { id: "path", ic: "🧭", g: "people", cond: function (S) { return S.job === 3 && S.worked >= 4 && !S.f.pathAsked; }, force: true,
@@ -178,7 +178,7 @@ LIFE.choices = [
   { id: "startup", ic: "🚀", g: "money", cond: function (S) { return S.job >= 3 && S.s.m >= 25000 && S.y >= 6 && !S.f.startupAsked; }, chance: 0.3,
     title: "自己干？", text: "你一直有个点子。存款够撑一年。",
     opts: [
-      { t: "辞职创业", fx: { m: -15000, h: 4 }, set: ["startupAsked", "startup"], r: "你去 Gewerbeamt 登记了公司。", fn: function (S) { S.startupY = S.y; } },
+      { t: "辞职创业", fx: { m: -15000, h: 4, b: -4 }, set: ["startupAsked", "startup"], r: "你去 Gewerbeamt 登记了公司。", fn: function (S) { S.startupY = S.y; } },
       { t: "下班后做副业试试", fx: { h: -4, m: -2000 }, set: ["startupAsked", "side"], r: "周末全搭进去了，但很开心。" },
       { t: "算了，稳定第一", fx: { h: 2 }, set: ["startupAsked"], r: "点子先存在备忘录里。" }
     ],
@@ -196,7 +196,7 @@ LIFE.choices = [
   { id: "verein", ic: "⚽", g: "people", cond: function (S) { return S.y >= 1 && !S.f.vereinAsked; }, chance: 0.4,
     title: "邻居拉你进 Verein", text: "楼下邻居说，他们的羽毛球俱乐部缺人。",
     opts: [
-      { t: "去试试", fx: { n: 12, d: 6, h: 6, m: -120 }, set: ["vereinAsked", "verein"], r: "每周三晚上打球，赛后一起喝啤酒。" },
+      { t: "去试试", fx: { n: 12, d: 6, h: 6, m: -120, b: 6 }, set: ["vereinAsked", "verein"], r: "每周三晚上打球，赛后一起喝啤酒。" },
       { t: "不太好意思", fx: {}, set: ["vereinAsked"], r: "邻居说：想来随时来。" }
     ],
     tip: { k: "Verein", t: "德国有几十万个 Verein（协会、俱乐部），运动、合唱、园艺都有，会费通常不贵，是认识本地人最自然的地方。" } },
@@ -204,15 +204,15 @@ LIFE.choices = [
   { id: "sabbatical", ic: "🏝️", g: "life", cond: function (S) { return S.age >= 40 && S.age <= 55 && S.job >= 2 && !S.f.sabAsked; }, chance: 0.3,
     title: "想停一停", text: "某个周一早上，你坐在车里，不想下车去上班。",
     opts: [
-      { t: "申请休半年假", fx: { m: -12000, h: 25 }, set: ["sabAsked"], r: "你骑车穿过了半个欧洲。" },
+      { t: "申请休半年假", fx: { m: -12000, h: 25, b: 12 }, set: ["sabAsked"], r: "你骑车穿过了半个欧洲。" },
       { t: "报个课，学点新东西", fx: { h: 8, d: 3, m: -1500 }, set: ["sabAsked"], r: "你学会了做陶艺，家里的碗都是你烧的。" },
-      { t: "咬咬牙继续", fx: { h: -8 }, set: ["sabAsked"], r: "日子继续。" }
+      { t: "咬咬牙继续", fx: { h: -8, b: -5 }, set: ["sabAsked"], r: "日子继续。" }
     ] },
 
   { id: "lowmood", ic: "🌧️", g: "trap", cond: function (S) { return S.s.h < 25 && S.y - (S.lowAsk || -9) >= 3; }, force: true,
     title: "最近很不好", text: "你已经好几个星期睡不好，对什么都提不起兴趣。",
     opts: [
-      { t: "去看医生，找心理咨询", fx: { h: 20, m: -200 }, r: "等了几个月，终于约上了。慢慢地，好一点了。", fn: function (S) { S.lowAsk = S.y; S.grind = 0; } },
+      { t: "去看医生，找心理咨询", fx: { h: 20, m: -200, b: 4 }, r: "等了几个月，终于约上了。慢慢地，好一点了。", fn: function (S) { S.lowAsk = S.y; S.grind = 0; } },
       { t: "回国歇一歇", leave: "rest", r: "先回家。照顾好自己比什么都重要。" },
       { t: "跟朋友们说说", need: function (S) { return S.s.n >= 30; }, fx: { h: 14, n: 4 }, r: "朋友们轮流约你出门。你发现自己不是一个人。", fn: function (S) { S.lowAsk = S.y; } }
     ],
@@ -234,7 +234,7 @@ LIFE.autos = [
     tip: { k: "Anmeldung", t: "搬进新家后 14 天内要登记住址，带护照和房东签的入住证明（Wohnungsgeberbestätigung）。" } },
   { id: "sid", once: 1, ic: "✉️", g: "amt", cond: function (S) { return S.y === 0; }, t: "一封很像广告的信，里面是你的税号。你差点把它扔了。", fx: {},
     tip: { k: "Steuer-ID", t: "登记住址几周后会收到税号（Steuer-ID）的信，终身不变，入职和报税都要用。" } },
-  { id: "winter1", once: 1, ic: "🌫️", g: "life", cond: function (S) { return S.y === 0; }, t: "第一个德国冬天，下午四点天就黑了。你买了一盏很亮的台灯。", fx: { h: -5 } },
+  { id: "winter1", once: 1, ic: "🌫️", g: "life", cond: function (S) { return S.y === 0; }, t: "第一个德国冬天，下午四点天就黑了。你买了一盏很亮的台灯。", fx: { h: -5, b: -2 } },
   { id: "sunday", once: 1, ic: "🛒", g: "life", cond: function (S) { return S.y === 0; }, t: "第一个周日，你推着空购物车站在锁着的超市门口。后来你学会了周六囤货。", fx: { h: -2 },
     tip: { k: "周日关门", t: "大多数商店周日和法定假日关门，火车站和机场里的店通常开。" } },
   { id: "trash", once: 1, ic: "🗑️", g: "life", cond: function (S) { return S.y <= 1; }, t: "楼道里贴了张「请正确分类垃圾」的纸条。你把 Abfallkalender 贴到了冰箱上。", fx: { d: 1 },
@@ -262,7 +262,7 @@ LIFE.autos = [
   { id: "helpNew", once: 1, ic: "🧭", g: "people", cond: function (S) { return S.y >= 6 && S.s.d >= 50; }, t: "群里新来的人发了一封看不懂的信。你三分钟就翻译好了。当年你也是这样。", fx: { n: 8, h: 4 } },
   { id: "gp", once: 1, ic: "🩺", g: "life", cond: function (S) { return S.y >= 4; }, t: "你的家庭医生退休了。你打了七家诊所，才找到愿意收新病人的。", fx: { h: -3 },
     tip: { k: "看病", t: "不急的病先看家庭医生，晚上和周末打 116 117 找值班医生，找不到医生也可以让 116 117 帮你约。" } },
-  { id: "check35", once: 1, ic: "❤️", g: "life", cond: function (S) { return S.age >= 35; }, t: "35 岁生日后，你去做了第一次免费体检。一切正常。", fx: { h: 2 },
+  { id: "check35", once: 1, ic: "❤️", g: "life", cond: function (S) { return S.age >= 35; }, t: "35 岁生日后，你去做了第一次免费体检。一切正常。", fx: { h: 2, b: 2 },
     tip: { k: "体检", t: "公立医保 35 岁起每三年可以免费做一次健康检查（Check-up）。" } },
   { id: "rente", once: 1, ic: "📬", g: "amt", cond: function (S) { return S.age >= 27 && S.job >= 2; }, t: "你收到了第一封 Renteninformation。上面的数字让你沉默了一会儿。", fx: { h: -1 },
     tip: { k: "养老信", t: "交过 5 年养老保险、年满 27 岁后，每年会收到一封 Renteninformation，写着预计能领多少。" } },
@@ -274,7 +274,7 @@ LIFE.autos = [
   { id: "houseWork", ic: "🛠️", g: "life", cond: function (S) { return S.home === "own"; }, w: 1, t: "暖气坏了。房东变成了你自己。", fx: { m: -1800, h: -2 } },
   { id: "wedding", once: 1, ic: "💍", g: "people", cond: function (S) { return S.partner && S.partnerY !== undefined && S.y - S.partnerY >= 2; }, t: "你们去 Standesamt 登记了。仪式很短，饭吃得很长。", fx: { h: 10, n: 6, m: -3000 },
     tip: { k: "登记结婚", t: "在德国结婚要先到户籍处（Standesamt）申请，外国文件通常要认证和翻译，提前几个月准备。" } },
-  { id: "born", ic: "🍼", g: "people", cond: function (S) { return kidAt(S, 0); }, w: 9, t: "孩子出生了。那一夜你一秒都没睡，却一点也不困。", fx: { h: 12, m: -1500 }, set: ["hadKid"],
+  { id: "born", ic: "🍼", g: "people", cond: function (S) { return kidAt(S, 0); }, w: 9, t: "孩子出生了。那一夜你一秒都没睡，却一点也不困。", fx: { h: 12, m: -1500, b: -4 }, set: ["hadKid"],
     tip: { k: "Kindergeld", t: "2026 年 Kindergeld 每个孩子每月 259 欧，向 Familienkasse 申请，最多追溯 6 个月。" } },
   { id: "kita", ic: "🧸", g: "amt", cond: function (S) { return kidAt(S, 1); }, w: 9, t: function (S) { return S.s.n >= 40 ? "朋友推荐的 Kita 有了空位，孩子去了第一天就不想回家。" : "Kita 等候名单排了 14 家，最后靠 Jugendamt 找到了日托。"; }, fx: { h: 4 },
     tip: { k: "托育", t: "孩子满 1 岁起有法定的托育位置请求权，名额紧张时可以找 Jugendamt。越早上名单越好。" } },
@@ -285,12 +285,12 @@ LIFE.autos = [
   { id: "abi", ic: "🎓", g: "people", cond: function (S) { return kidAt(S, 18); }, w: 9, t: "孩子毕业了，想去另一个城市读大学。你帮 TA 做了人生第一次 Anmeldung。", fx: { h: 6, m: -1500 } },
   { id: "parentsOld", ic: "👵", g: "people", cond: function (S) { return S.par >= 66; }, w: 2, t: "视频里，爸妈的头发又白了一些。他们总说一切都好。", fx: { h: -3 } },
   { id: "parCameLater", once: 1, ic: "🥟", g: "people", cond: function (S) { return S.f.parCame && S.kids.length; }, t: "爸妈来的那几个月，孩子学会了包饺子，你学会了放手。", fx: { h: 8 } },
-  { id: "burnout", once: 1, ic: "🔋", g: "trap", cond: function (S) { return (S.grind || 0) >= 2; }, t: "连续拼了几年，你终于病倒了。医生开了六周病假。", fx: { h: -22, m: -1000 },
+  { id: "burnout", once: 1, ic: "🔋", g: "trap", cond: function (S) { return (S.grind || 0) >= 2; }, t: "连续拼了几年，你终于病倒了。医生开了六周病假。", fx: { h: -22, m: -1000, b: -18 },
     tip: { k: "病假", t: "公立保险的病假证明由医生电子传给保险（eAU），你要当天告诉老板。病假超过 6 周后由医保付病假工资（Krankengeld）。" } },
   { id: "startupOut", once: 1, ic: "🚀", g: "money", cond: function (S) { return S.f.startup && S.y - S.startupY >= 2; }, t: function (S) { return S.startupWin ? "公司活下来了，还招了第三个员工。" : "公司没撑过第二年。你关掉了它，带着教训重新找了工作。"; },
     pre: function (S, R) { S.startupWin = R() < 0.4 + S.s.n / 300; }, fx: function (S) { return S.startupWin ? { m: 40000, h: 12, n: 10 } : { m: -5000, h: -10 }; }, fn: function (S) { S.job = S.startupWin ? 5 : 3; } },
   { id: "side", once: 1, ic: "🌱", g: "money", cond: function (S) { return S.f.side && S.y >= 8; }, t: "你的副业每月能赚点零花钱了，最重要的是，你很喜欢它。", fx: { m: 3000, h: 6 } },
-  { id: "vereinLater", ic: "⚽", g: "people", cond: function (S) { return S.f.verein; }, w: 1, t: "俱乐部的年度烧烤，你带去的烤串被一抢而空。", fx: { n: 4, h: 3 } },
+  { id: "vereinLater", ic: "⚽", g: "people", cond: function (S) { return S.f.verein; }, w: 1, t: "俱乐部的年度烧烤，你带去的烤串被一抢而空。", fx: { n: 4, h: 3, b: 2 } },
   { id: "friendBack", once: 1, ic: "🤝", g: "people", cond: function (S) { return S.s.n >= 50 && S.y >= 5 && S.job >= 2; }, t: "多年前你帮过的朋友内推你去了一家更好的公司。", fx: { m: 2000, h: 6 }, fn: function (S) { S.job = Math.min(5, S.job + 1); } },
   { id: "birthday", ic: "🎂", g: "people", cond: function (S) { return S.age % 10 === 0; }, w: 9, t: function (S) { return S.age + " 岁生日。在德国的第 " + S.y + " 年。同事按德国习惯，等你自己带蛋糕来。"; }, fx: { h: 3 } },
   { id: "energy", ic: "🔥", g: "money", cond: function (S) { return S.y >= 2; }, w: 1, t: "年底的水电暖结算单来了，要补 400 欧。你仔细核对了一遍。", fx: { m: -400 },
@@ -299,13 +299,21 @@ LIFE.autos = [
     tip: { k: "电话诈骗", t: "德国警察、海关和使馆都不会打电话让你转账。挂掉，自己打 110 或官方电话核实。" } },
   { id: "garden", ic: "🍅", g: "life", cond: function (S) { return S.y >= 5; }, w: 1, t: "你在阳台种的番茄结果了。比超市的难看，比超市的好吃。", fx: { h: 4 } },
   { id: "xmas", ic: "🎄", g: "people", cond: function () { return true; }, w: 1, t: "圣诞市场上，你和朋友们一人一杯热红酒，杯子留下当了纪念。", fx: { h: 3, n: 2 } },
-  { id: "spring", ic: "🌸", g: "life", cond: function () { return true; }, w: 1, t: "春天第一个晴天，全城的人都跑到草地上晒太阳。你也是。", fx: { h: 3 } },
+  { id: "spring", ic: "🌸", g: "life", cond: function () { return true; }, w: 1, t: "春天第一个晴天，全城的人都跑到草地上晒太阳。你也是。", fx: { h: 3, b: 1 } },
   { id: "depCourse", once: 1, ic: "📚", g: "people", cond: function (S) { return S.st === "dep" && S.s.d < 30; }, t: "你开始上职业德语课，为找工作做准备。", fx: { d: 10 } },
   { id: "depWork", once: 1, ic: "💼", g: "amt", cond: function (S) { return S.st === "dep" && S.y >= 1 && S.s.d >= 30; }, t: "你看清了居留卡上可以工作，投了简历，拿到了一份兼职。",
     fx: { h: 10, n: 6 }, fn: function (S) { S.job = 1; },
     tip: { k: "家属工作", t: "家庭团聚的居留通常允许工作，看清居留卡附页上关于 Erwerbstätigkeit 的写法。" } },
   { id: "depFull", once: 1, ic: "🌟", g: "people", cond: function (S) { return (S.st === "dep" || S.st === "pr") && S.job === 1 && S.y >= 3 && S.role.id === "fam"; }, t: "兼职转成了全职。你终于不只是「陪着来的那个人」了。", fx: { h: 12 }, fn: function (S) { S.job = 2; if (S.st === "dep") S.st = "work"; S.worked = 1; } },
   { id: "depPr", once: 1, ic: "🪪", g: "amt", cond: function (S) { return S.st === "dep" && S.y >= 5; }, t: "住满五年，你也拿到了自己的永居。从此不再跟另一半的居留绑在一起。", fx: { h: 10 }, fn: function (S) { S.st = "pr"; } },
+  { id: "back", once: 1, ic: "🪑", g: "life", cond: function (S) { return S.job >= 2 && S.y >= 3; }, t: "久坐三年，腰开始疼了。医生给你开了六次理疗。", fx: { b: -4, m: -60 },
+    tip: { k: "理疗", t: "医生开的理疗（Physiotherapie）公立医保报销，自付约 10% 加每张处方 10 欧。" } },
+  { id: "pollen", once: 1, ic: "🌼", g: "life", cond: function (S) { return S.y >= 1; }, t: "来德国第二个春天，你突然开始花粉过敏，喷嚏打到同事都笑了。", fx: { b: -3, h: -2 } },
+  { id: "run", ic: "🏃", g: "life", cond: function (S) { return S.s.b < 65; }, w: 2, t: "体检报告不太好看。你开始每周去森林里跑两次步。", fx: { b: 6, h: 2 } },
+  { id: "teeth", ic: "🦷", g: "money", cond: function (S) { return S.y >= 1; }, w: 1, t: "一年一次洗牙，100 欧。牙医说你刷牙太用力了。", fx: { m: -100, b: 1 },
+    tip: { k: "洗牙", t: "公立医保一般不包洗牙（Professionelle Zahnreinigung），不少保险会补贴一部分，可以问问自己的保险。每年看一次牙医记得盖章（Bonusheft）。" } },
+  { id: "bp", once: 1, ic: "🩺", g: "life", cond: function (S) { return S.age >= 50; }, chance: function () { return 0.5; }, t: "体检查出血压偏高。你戒了夜宵，每天饭后散步半小时。", fx: { b: -5, h: -2 } },
+  { id: "bike", once: 1, ic: "🚲", g: "life", cond: function (S) { return S.y >= 2 && !S.f.car; }, t: "你开始骑车上下班，风雨无阻（下冰雹除外）。", fx: { b: 6, m: 200 } },
   { id: "retireSoon", once: 1, ic: "🕰️", g: "life", cond: function (S) { return S.age >= 64; }, t: "同事们开始给你倒数退休的日子。你把工位上的绿植送给了新来的实习生。", fx: { h: 4 } }
 ];
 
@@ -313,12 +321,14 @@ LIFE.autos = [
 LIFE.endings = [
   { id: "l_broke", g: "C", name: "钱包先回国了", c: "存款见底，先回国缓一缓。德国不会跑。", test: function (S) { return S.s.m < 0; } },
   { id: "l_rest", g: "C", name: "回家充个电", c: "撑不住的时候先照顾好自己。这不是失败，是休息。", test: function (S) { return S.s.h <= 0 || S.leave === "rest"; } },
+  { id: "l_sick", g: "C", name: "身体先叫停了", c: "身体亮了红灯，先回家好好养着。健康比什么都重要。", test: function (S) { return S.s.b <= 0; } },
   { id: "l_family", g: "A", name: "回国，为了家", c: "在德国的这些年，教会了你什么最重要。", test: function (S) { return S.leave === "family"; } },
   { id: "l_home", g: "B", name: "带着德国经验回国", c: "学位、经验、一口德语，还有永远改不掉的周六囤货习惯。", test: function (S) { return S.leave === "home"; } },
   { id: "l_roots", g: "S", name: "在德国扎了根", c: "有家、有房、有朋友，孩子在这里长大。德国生活，有路标，也有你走出来的路。", test: function (S) { return S.f.retDE && S.home === "own" && S.kids.length && S.s.n >= 40; } },
   { id: "l_bird", g: "S", name: "两边飞的候鸟", c: "夏天在德国的湖边，冬天在老家的饭桌。两边都是家。", test: function (S) { return S.f.retBoth; } },
   { id: "l_retCN", g: "A", name: "落叶归根", c: "退休回国，带着德国的养老金和一肚子故事。", test: function (S) { return S.f.retCN; } },
   { id: "l_boss", g: "S", name: "德漂老板", c: "从刷 Termin 到自己开公司。你成了别人的「德国路标」。", test: function (S) { return S.startupWin; } },
+  { id: "l_fit", g: "A", name: "退休还能爬阿尔卑斯", c: "几十年的森林散步和湖里游泳没白费。退休第一天，你去爬了山。", test: function (S) { return S.s.b >= 70; } },
   { id: "l_local", g: "A", name: "德国老炮", c: "德语流利，Verein 常客，德铁晚点再也气不到你。", test: function (S) { return S.s.d >= 70 && S.s.n >= 50; } },
   { id: "l_calm", g: "B", name: "平平淡淡在德国过完一生", c: "没有大起大落，按时下班，周末散步。这样也很好。", test: function () { return true; } }
 ];

@@ -90,10 +90,10 @@ mark { background: var(--gold); color: #17191b; padding: 0 .12em; border-radius:
 .road span.good { background: var(--green); }
 .road span.bad { background: var(--red); }
 .road span.now { background: var(--gold); color: #17191b; border-color: #17191b; transform: scale(1.2); box-shadow: 0 2px 0 #17191b; }
-.stats { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; grid-gap: 6px; }
-.st { padding: 7px 8px 8px; border-radius: 12px; background: var(--card); border: 1.5px solid var(--line); border-top: 4px solid var(--c); }
+.stats { display: grid; grid-template-columns: 1.25fr 1fr 1fr 1fr 1fr; grid-gap: 5px; }
+.st { padding: 6px 6px 7px; border-radius: 12px; background: var(--card); border: 1.5px solid var(--line); border-top: 4px solid var(--c); }
 .st b { display: block; font-size: 12px; color: var(--c); }
-.st span { display: block; font: 800 16px/1.2 var(--display); white-space: nowrap; }
+.st span { display: block; font: 800 15px/1.2 var(--display); white-space: nowrap; }
 .st em { display: block; height: 5px; margin-top: 5px; border-radius: 3px; background: var(--tint); overflow: hidden; }
 .st u { display: block; height: 100%; background: var(--c); transition: width .5s ease; }
 .dl { display: block; font: 800 12px/1.2 var(--display); font-style: normal; animation: pop .4s both; }

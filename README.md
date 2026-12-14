@@ -1,4 +1,4 @@
-# Termin 人生 (formerly 勇闯德国模拟器)
+# 来都来了，德国（Xiaohongshu 小工具）
 
 A Xiaohongshu 小工具 (mini tool): a replayable text game about life in Germany, in two modes.
 Time moves on its own like a timeline (pause, speed, skip to the next choice); only key moments stop for a choice.
@@ -41,3 +41,10 @@ Tips that name money or deadlines must be checked against an official or well-so
 
 A 6-character code seeds the run (role, city, perks, event order, chance outcomes). Friends who enter the
 same code get the same start; mini-games stay skill-based.
+
+## Test online
+
+- Game: https://spikinglabs.github.io/red-tool-life-game/src/
+- Admin (content stats, choice map): https://spikinglabs.github.io/red-tool-life-game/admin/
+
+The admin page reads `src/data.js` and `src/life.js` directly, so it always matches the game.

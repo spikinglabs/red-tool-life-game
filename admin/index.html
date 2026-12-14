@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>来都来了，德国 · 选择地图</title>
+<meta name="claude:search" content="A map of every start, choice and ending in a Chinese-language Germany life simulator game: roles, cities, perks, the first-year month by month events, a residence-path flowchart for the long life mode, long-term cause and effect links, and the conditions for each ending.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f5f2,#121314);--card:light-dark(#fff,#1c1d1f);--ink:light-dark(#17191b,#ecebe8);--soft:light-dark(#5b6066,#a5a9ae);--line:light-dark(#dddbd5,#303235);--tint:light-dark(#ecebe6,#27292c);--gold:#ffcc00;--goldbg:light-dark(#fff4c2,#3a3212);--blue:#1d4f91;--green:#1f7a4d;--brown:#8a4b2a;--red:#c8102e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip}
+.flag{height:6px;background:linear-gradient(#000 0 33%,#d00 33% 66%,#ffce00 66%)}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:40px;line-height:1.1;margin:10px 0 10px}
+h1 mark{background:var(--gold);color:#17191b;padding:0 .12em;border-radius:6px}
+h2{font-size:28px;line-height:1.15;margin:44px 0 6px;padding-top:12px;border-top:2px solid var(--ink)}
+h3{font-size:19px;margin:22px 0 8px}
+p.lead{color:var(--soft);max-width:68ch;margin:0 0 14px}
+.nums{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.nums div{background:var(--card);border:1.5px solid var(--ink);border-radius:12px;padding:8px 14px;box-shadow:0 3px 0 var(--ink)}
+.nums b{display:block;font-size:26px;line-height:1.1}
+.nums span{font-size:13px;color:var(--soft)}
+.scroll{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;position:sticky;top:0;background:var(--bg);z-index:5}
+.scroll a{flex:none;padding:6px 12px;border:1.5px solid var(--ink);border-radius:999px;color:var(--ink);text-decoration:none;font-weight:700;font-size:14px;background:var(--card)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:10px}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px}
+.card b{font-size:17px}.card small{display:block;color:var(--soft);font-size:13px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.tag{display:inline-block;padding:1px 8px;border-radius:6px;background:var(--tint);font-size:13px}
+.tag.good{background:#e3f1e9;color:#17191b}.tag.bad{background:#f8e1e5;color:#17191b}
+.chip{display:inline-block;padding:0 7px;border-radius:6px;font-size:12px;font-weight:700;margin-right:4px;background:var(--tint)}
+.up{color:var(--green)}.down{color:var(--red)}
+.flagc{display:inline-block;padding:0 7px;border-radius:6px;font-size:12px;background:var(--goldbg);border:1px solid var(--gold);margin:0 3px 0 0}
+.ev{border-left:6px solid var(--g,var(--line));margin:8px 0}
+.ev summary{cursor:pointer;list-style:none;padding:10px 12px;font-weight:700}
+.ev summary::-webkit-details-marker{display:none}
+.ev summary small{font-weight:400;color:var(--soft);margin-left:6px}
+.ev .body{padding:0 12px 12px}
+.opt{border-top:1px dashed var(--line);padding:8px 0}
+.opt .t{font-weight:700}
+.opt .t:before{content:"→ ";color:var(--soft)}
+.meta{font-size:13px;color:var(--soft)}
+.month{display:grid;grid-template-columns:70px minmax(0,1fr);gap:10px;align-items:start;margin:6px 0}
+.month>b{position:sticky;top:46px;background:var(--ink);color:var(--bg);text-align:center;border-radius:8px;padding:4px 0;font-size:15px}
+.lanes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px}
+.lane{background:var(--card);border:1.5px solid var(--ink);border-radius:16px;padding:12px 14px;box-shadow:0 3px 0 var(--ink)}
+.lane h3{margin:0 0 6px}
+.links{display:grid;gap:8px}
+.link{display:grid;grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr);align-items:center;gap:6px}
+.link>div{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;font-size:15px}
+.link>span{text-align:center;font-size:22px;font-weight:800}
+.end{display:grid;grid-template-columns:48px minmax(0,1fr);gap:10px;align-items:start;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0}
+.end .g{display:grid;place-items:center;width:44px;height:44px;border-radius:10px;background:var(--gold);color:#17191b;border:1.5px solid #17191b;font-weight:800;font-size:22px}
+.end .g.c{background:var(--red);color:#fff}
+svg text{font-family:inherit}
+.flow{background:var(--card);border:1.5px solid var(--ink);border-radius:16px;padding:8px;overflow-x:auto}
+.flow svg{display:block;min-width:720px;width:100%;height:auto}
+@media(max-width:600px){h1{font-size:32px}.month{grid-template-columns:54px minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div class="flag"></div>
+<main>
+<p class="meta">Admin · 设计监控 · 从游戏数据自动生成，改了游戏内容这里也跟着变 · <a href="../">去玩游戏</a></p>
+<h1><mark>来都来了</mark>，德国 · 选择地图</h1>
+<p class="lead">两种玩法共用一个开局：随机身份、城市、名字、性格和两个锦囊。之后时间自己往前走，只有标着「你来选」的地方会停下来。下面按顺序列出每一个开局、每一个决定和它会在后面引出的事。</p>
+<div class="nums" id="nums"></div>
+<nav class="scroll"><a href="#stats">统计</a><a href="#start">开局</a><a href="#year">落地第一年</a><a href="#year-end">第一年结局</a><a href="#life">德漂人生</a><a href="#path">居留路线图</a><a href="#lanes">人生主线</a><a href="#links">长期影响</a><a href="#life-end">人生结局</a></nav>
+
+<h2 id="stats">内容统计</h2>
+<p class="lead">游戏里每样东西有多少。小工具不能联网，所以这里统计的是设计内容，不是玩家数据。</p>
+<div id="statTable"></div>
+
+<h2 id="start">开局：抽一张落地卡</h2>
+<p class="lead">每局随机。挑战码决定这些随机结果，朋友输入同一个码就拿到同一张卡。</p>
+<h3>四种身份</h3><p class="meta">五项数值：存款、德语、心态、人脉、健康。心态、健康到 0 或存款为负，游戏提前结束。</p><div class="grid" id="roles"></div>
+<h3>十一座城市（影响每月房租）</h3><div class="tags" id="cities"></div>
+<h3>六种性格</h3><div class="grid" id="traits"></div>
+<h3>十个锦囊（抽两个，最多一个是坏的）</h3><div class="grid" id="perks"></div>
+
+<h2 id="year">落地第一年：12 个月</h2>
+<p class="lead">每月一个小插曲加一到两个事件。12 个月里有 8 个月会停下来让你选（第 1 个月一定是抢 Anmeldung），其他事件由角色自己处理，选项随机。带 <span class="flagc">标记</span> 的选项会解锁后面的事件。</p>
+<div id="yearEvents"></div>
+
+<h3 id="year-end">第一年结局（从上往下，先满足的先出）</h3>
+<div id="yearEnds"></div>
+
+<h2 id="life">德漂人生：一年一年过到退休</h2>
+<p class="lead">每年有 2 到 3 件自动发生的事，最多一个要你选的决定。到 67 岁退休，或者中途选择回国，就结束。存款见底或心态归零也会提前结束。</p>
+
+<h3 id="path">居留路线图</h3>
+<div class="flow"><svg viewBox="0 0 960 360" role="img" aria-label="居留路线图">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#ar)" style="color:var(--ink)">
+<path d="M140 70H200"/><path d="M330 70H390"/><path d="M520 70H580"/><path d="M710 70H770"/>
+<path d="M265 95V150"/><path d="M455 95V150"/><path d="M265 190H580"/>
+<path d="M140 270H390"/><path d="M455 245V95"/><path d="M520 270H770"/><path d="M835 245V95"/>
+<path d="M645 95C645 150 700 160 770 170"/>
+</g>
+<g font-size="15" text-anchor="middle">
+<rect x="20" y="45" width="120" height="50" rx="10" fill="var(--blue)"/><text x="80" y="76" fill="#fff" font-weight="700">留学生</text>
+<rect x="200" y="45" width="130" height="50" rx="10" fill="var(--card)" stroke="var(--ink)" stroke-width="2"/><text x="265" y="68" fill="var(--ink)" font-weight="700">毕业</text><text x="265" y="86" fill="var(--soft)" font-size="12">你来选</text>
+<rect x="390" y="45" width="130" height="50" rx="10" fill="var(--card)" stroke="var(--ink)" stroke-width="2"/><text x="455" y="68" fill="var(--ink)" font-weight="700">找工作居留</text><text x="455" y="86" fill="var(--soft)" font-size="12">最长 18 个月</text>
+<rect x="580" y="45" width="130" height="50" rx="10" fill="var(--green)"/><text x="645" y="68" fill="#fff" font-weight="700">工作居留</text><text x="645" y="86" fill="#fff" font-size="12">码农开局在这</text>
+<rect x="770" y="45" width="130" height="50" rx="10" fill="var(--gold)" stroke="#17191b" stroke-width="2"/><text x="835" y="68" fill="#17191b" font-weight="700">永居</text><text x="835" y="86" fill="#17191b" font-size="12">工作 2 年起</text>
+<rect x="200" y="150" width="130" height="40" rx="10" fill="var(--tint)"/><text x="265" y="175" fill="var(--ink)">读博 4 年</text>
+<rect x="390" y="150" width="130" height="40" rx="10" fill="var(--red)"/><text x="455" y="175" fill="#fff">18 个月没找到 → 回国</text>
+<text x="420" y="210" fill="var(--soft)" font-size="12">博士毕业直接算工作 2 年</text>
+<rect x="20" y="245" width="120" height="50" rx="10" fill="var(--brown)"/><text x="80" y="268" fill="#fff" font-weight="700">陪读家属</text><text x="80" y="286" fill="#fff" font-size="12">家属居留</text>
+<rect x="390" y="245" width="130" height="50" rx="10" fill="var(--card)" stroke="var(--ink)" stroke-width="2"/><text x="455" y="268" fill="var(--ink)" font-weight="700">德语够了去兼职</text><text x="455" y="286" fill="var(--soft)" font-size="12">第 3 年转全职</text>
+<rect x="770" y="245" width="130" height="50" rx="10" fill="var(--gold)" stroke="#17191b" stroke-width="2"/><text x="835" y="268" fill="#17191b" font-weight="700">住满 5 年</text><text x="835" y="286" fill="#17191b" font-size="12">自己的永居</text>
+<rect x="770" y="150" width="160" height="50" rx="10" fill="#17191b"/><text x="850" y="172" fill="#ffcc00" font-weight="700">入籍？你来选</text><text x="850" y="190" fill="#fff" font-size="12">永居+住满5年+德语B1</text>
+<text x="660" y="140" fill="var(--soft)" font-size="12">带娃家庭也从这里开始</text>
+</g>
+<text x="20" y="340" font-size="13" fill="var(--soft)">任何时候都可能出现「回国」出口：毕业时、找不到工作、被裁员、父母生病、心态很差。</text>
+</svg></div>
+
+<h3 id="lanes">人生主线：每条线上的决定（你来选）和自动事件</h3>
+<div class="lanes" id="lanes2"></div>
+
+<h3 id="links">长期影响：早年的选择，多年后回来找你</h3>
+<div class="links" id="linkList"></div>
+
+<h3 id="life-end">人生结局（从上往下，先满足的先出）</h3>
+<div id="lifeEnds"></div>
+</main>
+<script src="../src/data.js"></script>
+<script src="../src/life.js"></script>
+<script>
+{
+const G = window.GAME, L = window.LIFE;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const NAMES = { m: "存款", d: "德语", h: "心态", n: "人脉", b: "健康" };
+const fxH = fx => Object.keys(fx || {}).map(k => `<span class="chip ${fx[k] > 0 ? "up" : "down"}">${NAMES[k]} ${fx[k] > 0 ? "+" : ""}${k === "m" ? fx[k] + "€" : fx[k]}</span>`).join("");
+const FLAG = { anm: "已登记", noanm: "没登记", sid: "有税号", flat: "有房", wg: "住WG", pfandpro: "退瓶达人", trashpro: "分类全对", gez: "欠广播费", bahn: "坐过德铁", bahn2: "德铁老手", visaok: "居留续上", doc: "会找值班医生", kurs: "上德语课", dumpling: "包过饺子", haft: "有责任险", konto: "有账户", kitaok: "有托育", kg: "领了Kindergeld", kglate: "晚领Kindergeld", spwork: "家属开始工作", probeok: "过了试用期", werk: "学生工", examok: "报上考试", fs: "换德国驾照", pr: "冲永居", nb: "邻居朋友", career: "招聘会", friend: "交到朋友", friend2: "帮朋友搬家", terminwin: "抢到Termin" };
+const flag = f => `<span class="flagc">${esc(FLAG[f] || f)}</span>`;
+const WHO = { stu: "留学生", dev: "码农", fam: "陪读家属", kid: "带娃家庭" };
+
+const optCount = G.events.reduce((a, e) => a + e.choices.length, 0), lifeOpt = L.choices.reduce((a, c) => a + c.opts.length, 0);
+const tipsY = G.events.filter(e => e.tip).length, tipsL = L.choices.filter(c => c.tip).length + L.autos.filter(a => a.tip).length;
+const perkPairs = (() => { let n = 0; G.perks.forEach((a, i) => G.perks.forEach((b, j) => { if (j > i && (a.good || b.good)) n++; })); return n; })();
+const ROWS = [
+  ["名字", [["姓", G.surnames.length], ["名", G.given.length], ["名字组合", G.surnames.length * G.given.length], ["朋友的名字", G.friendNames.length]]],
+  ["开局", [["身份", G.roles.length], ["城市", G.cities.length], ["性格", G.traits.length], ["锦囊", G.perks.length], ["锦囊两两组合", perkPairs], ["开局组合（不算名字）", G.roles.length * G.cities.length * G.traits.length * perkPairs]]],
+  ["落地第一年", [["事件", G.events.length], ["其中会让你选的（每局 8 个）", "8 / 12 月"], ["选项总数", optCount], ["小游戏", 3], ["小插曲", G.moments.length], ["路标", tipsY], ["结局", G.endings.length]]],
+  ["德漂人生", [["决定", L.choices.length], ["选项总数", lifeOpt], ["自动事件", L.autos.length], ["路标", tipsL], ["结局", L.endings.length]]]
+];
+document.getElementById("statTable").innerHTML = ROWS.map(([k, items]) => `<h3>${k}</h3><div class="nums">${items.map(([t, n]) => `<div><b>${n}</b><span>${t}</span></div>`).join("")}</div>`).join("");
+document.getElementById("nums").innerHTML = [
+  [G.roles.length * G.cities.length * G.traits.length, "种开局组合（不算锦囊）"],
+  [G.events.length, "第一年事件"], [G.moments.length, "小插曲"], [G.endings.length, "第一年结局"],
+  [L.choices.length, "人生决定"], [L.autos.length, "人生自动事件"], [L.endings.length, "人生结局"]
+].map(([n, t]) => `<div><b>${n}</b><span>${t}</span></div>`).join("");
+
+document.getElementById("roles").innerHTML = G.roles.map(r => { const st = L.start[r.id]; return `<div class="card"><b>${r.icon} ${esc(r.name)}</b><small>${esc(r.line)}</small><div class="tags"><span class="tag">存款 €${r.m}</span><span class="tag">德语 ${r.d}</span><span class="tag">心态 ${r.h}</span><span class="tag">人脉 ${r.n}</span></div><small>第一年：${esc(r.payText)}</small><small>德漂人生：${st.age} 岁落地，${st.partner ? "有伴侣" : "单身"}${st.kids.length ? "，孩子 " + st.kids[0] + " 岁" : ""}，父母 ${st.par} 岁</small></div>`; }).join("");
+document.getElementById("cities").innerHTML = G.cities.map(c => `<span class="tag" title="${esc(c.line)}">${esc(c.k)} <b class="${c.rent < 0 ? "down" : "up"}">${c.rent > 0 ? "+" : ""}${c.rent}€/月</b></span>`).join("");
+document.getElementById("traits").innerHTML = G.traits.map(t => `<div class="card"><b>${esc(t.k)}</b><small>${esc(t.t)}</small><div class="tags">${fxH(t.fx)}</div></div>`).join("");
+document.getElementById("perks").innerHTML = G.perks.map(p => `<div class="card"><b>${p.good ? "＋" : "－"} ${esc(p.name)}</b><small>${esc(p.text)}</small></div>`).join("");
+
+const GROUP = G.groups;
+const byStart = {};
+G.events.forEach(e => { (byStart[e.when[0]] = byStart[e.when[0]] || []).push(e); });
+const neededBy = {};
+G.events.forEach(e => (e.need || []).forEach(f => (neededBy[f] = neededBy[f] || []).push(e.title.replace("{F}", "朋友"))));
+const optH = c => {
+  const set = (c.set || []).concat(c.win && c.win.set ? c.win.set : []);
+  let h = `<div class="opt"><div class="t">${esc(c.t.replace("{F}", "朋友"))}${c.mini ? ' <span class="chip">小游戏</span>' : ""}${c.chance !== undefined ? ` <span class="chip">${Math.round(c.chance * 100)}% 成功</span>` : ""}${c.need ? ' <span class="meta">需要 ' + c.need.map(flag).join("") + "</span>" : ""}</div>`;
+  if (c.mini) h += `<div>赢：${fxH(c.win.fx)} ${(c.win.set || []).map(flag).join("")}　输：${fxH(c.lose.fx)}</div>`;
+  else h += `<div>${fxH(c.fx)} ${set.map(flag).join("")}${c.fail ? `　失败：${fxH(c.fail.fx)}` : ""}</div>`;
+  const unl = set.filter(f => neededBy[f]).map(f => "解锁：" + neededBy[f].join("、"));
+  if (unl.length) h += `<div class="meta">${esc(unl.join("；"))}</div>`;
+  return h + "</div>";
+};
+document.getElementById("yearEvents").innerHTML = Object.keys(byStart).sort((a, b) => a - b).map(m => `<div class="month"><b>${m} 月起</b><div>${byStart[m].map(e => {
+  const g = GROUP[G.eventGroup[e.id] || "life"];
+  return `<details class="card ev" style="--g:${g.c}"><summary>${G.eventIcon[e.id] || ""} ${esc(e.title.replace("{F}", "朋友"))}<small>${g.k} · ${e.when[0]}–${e.when[1]} 月${e.who ? " · 仅" + e.who.map(w => WHO[w]).join("/") : ""}${e.need ? " · 前提 " : ""}</small>${e.need ? e.need.map(flag).join("") : ""}${e.force ? ' <span class="chip">必出</span>' : ""}</summary><div class="body"><p>${esc(e.text.replace(/\{F\}/g, "朋友"))}</p>${e.choices.map(optH).join("")}${e.tip ? `<p class="meta">📍 路标 · ${esc(e.tip.k)}：${esc(e.tip.t)}</p>` : ""}</div></details>`;
+}).join("")}</div></div>`).join("");
+
+const YEND = { broke: "存款跌破 0（随时触发）", tired: "心态到 0（随时触发）", sick: "健康到 0（随时触发）", fit: "健康 ≥90", pr: "选了「冲 B1」、德语 ≥45、心态 ≥40（码农）", deutsch: "德语 ≥70、心态 ≥40", second: "家属开始工作、心态 ≥50", kidpro: "带娃家庭、有托育、心态 ≥45", trash: "垃圾分类全对 + 退过瓶", net: "人脉 ≥65", rich: "存款比开局多 6000 €", zen: "心态 ≥85", termin: "抢到了 Termin、德语 <50", bahn: "德铁老手、心态 <70", normal: "以上都没满足" };
+const endH = (e, cond) => `<div class="end"><span class="g ${e.g === "C" ? "c" : ""}">${e.g}</span><div><b>${esc(e.name)}</b><div class="meta">条件：${esc(cond || "")}</div><div>${esc(e.c)}</div></div></div>`;
+document.getElementById("yearEnds").innerHTML = G.endings.map(e => endH(e, YEND[e.id])).join("");
+
+const C = {
+  home0: "第 1 年，住 WG 时", german: "前 4 年内（必出）", grad: "留学生读了 2 年（必出）", hunt: "找工作居留期间，每年一次", pr: "工作居留满 2 年（必出）", citizen: "永居 + 住满 5 年 + 德语 ≥50（必出）",
+  partner: "单身、25–42 岁，每年 35% 机会", kids: "有伴侣、42 岁前，最多 3 个，每 3 年问一次", license: "第 2 年起，40% 机会", car: "有德国驾照后", grind: "有工作，每 3 年最多一次", move: "有工作满 3 年，30% 机会", buy: "第 5 年起、存款 ≥35000（必出一次）",
+  zh: "孩子 5 岁（必出）", school: "孩子 10 岁（必出）", parVisit: "父母 62 岁后", parIll: "父母 70 岁后，35% 机会", path: "骨干干满 4 年（必出）", startup: "骨干以上、存款 ≥25000、第 7 年起", layoff: "有工作、第 5 年起，每年 12%", verein: "第 2 年起", sabbatical: "40–55 岁", lowmood: "心态 <25（必出）", retirePlan: "60 岁（必出）"
+};
+const LANES = [
+  { k: "居留", c: "var(--blue)", ch: ["grad", "hunt", "pr", "citizen"], au: ["anm", "sid", "depCourse", "depWork", "depFull", "depPr"] },
+  { k: "工作与钱", c: "var(--green)", ch: ["grind", "move", "path", "startup", "layoff", "sabbatical"], au: ["werk", "tax1", "raise", "promote", "phdDone", "burnout", "startupOut", "side", "friendBack", "rente"] },
+  { k: "家与车", c: "var(--brown)", ch: ["home0", "buy", "license", "car"], au: ["mortgage", "zins", "houseWork", "tuv", "energy", "gez"] },
+  { k: "伴侣与孩子", c: "var(--red)", ch: ["partner", "kids", "zh", "school"], au: ["wedding", "born", "kita", "school1", "kidDe", "kidHelp", "kidTeen", "abi"] },
+  { k: "父母", c: "#7a5fa0", ch: ["parVisit", "parIll"], au: ["parentsOld", "parCameLater", "homeTrip"] },
+  { k: "健康", c: "#0e7c86", ch: [], au: ["back", "pollen", "run", "teeth", "bp", "bike", "burnout", "check35"] },
+  { k: "德语、朋友和自己", c: "#b8860b", ch: ["german", "verein", "lowmood", "retirePlan"], au: ["deUp", "deDrift", "dream", "helpNew", "vereinLater", "where", "missed", "gp", "check35", "scam"] }
+];
+const ch = id => L.choices.find(c => c.id === id), au = id => L.autos.find(a => a.id === id);
+const autoTxt = a => typeof a.t === "function" ? "（看情况）" + a.t(Object.assign({ s: { d: 50, n: 50 }, f: {}, kids: [], age: 40, y: 10, job: 3 }, {})) : a.t;
+document.getElementById("lanes2").innerHTML = LANES.map(l => `<div class="lane" style="border-top:8px solid ${l.c}"><h3>${l.k}</h3>${l.ch.map(id => { const c = ch(id); return `<details class="ev"><summary>🟡 ${c.ic} ${esc(c.title)}<small>${esc(C[id] || "")}</small></summary><div class="body">${c.opts.map(o => `<div class="opt"><div class="t">${esc(o.t)}${o.leave ? ' <span class="chip down">回国</span>' : ""}</div><div>${fxH(o.fx)} <span class="meta">${esc(o.r || "结果看运气和数值")}</span></div></div>`).join("")}</div></details>`; }).join("")}<p class="meta" style="margin-top:10px">自动发生：</p><ul style="margin:0;padding-left:18px;font-size:14px">${l.au.map(id => { const a = au(id); return a ? `<li>${a.ic} ${esc(autoTxt(a))}</li>` : ""; }).join("")}</ul></div>`).join("");
+
+const LINKS = [
+  ["前 4 年选「每周两晚上课」学德语", "头几年德语每年 +6；升职概率更高；第 7 年起能帮新人看信；入籍门槛更早达到"],
+  ["孩子 5 岁时送中文学校，或在家坚持说中文", "孩子 8 岁时能跟爷爷奶奶视频聊天（心态 +8），否则孩子只说德语（心态 -6）"],
+  ["孩子 10 岁时「让孩子自己选学校」", "孩子 15 岁青春期还愿意跟你聊天（心态 +6）"],
+  ["连续几次「项目赶工，拼一把」", "拼两次以后会病倒六周（心态 -22）；之后心态太低会触发「最近很不好」"],
+  ["买房", "每年还房贷；10 年后固定利率到期要重谈；暖气坏了自己修；搬去外地要多花钱"],
+  ["接爸妈来探亲", "有孩子时爸妈帮着带娃、教包饺子（心态 +8）"],
+  ["加入 Verein", "每年俱乐部活动（人脉、心态上涨），人脉高了更容易升职和被内推"],
+  ["人脉一直经营到 50 以上", "第 6 年起，多年前帮过的朋友内推你去更好的公司"],
+  ["辞职创业", "两年后揭晓：人脉越高越可能成功（结局「德漂老板」），失败就回去上班"],
+  ["考德国驾照", "才有「买不买车」这个决定；有车以后每两年 TÜV"],
+  ["拼一把、不休息", "健康每次 -6，过劳病倒再 -18；40 岁后健康每年自然下降，加入 Verein、骑车、跑步能补回来"],
+  ["60 岁「退休以后住哪」", "直接决定结局是扎根、候鸟还是落叶归根"]
+];
+document.getElementById("linkList").innerHTML = LINKS.map(([a, b]) => `<div class="link"><div>${esc(a)}</div><span>→</span><div>${esc(b)}</div></div>`).join("");
+
+const LEND = { l_sick: "健康到 0", l_fit: "67 岁时健康 ≥70", l_broke: "存款跌破 0", l_rest: "心态到 0，或心态很差时选择回国歇一歇", l_family: "父母住院时选择搬回国", l_home: "毕业、找不到工作或被裁时回国", l_roots: "67 岁、选了留在德国、有房、有孩子、人脉 ≥40", l_bird: "选了两边住", l_retCN: "选了回国养老", l_boss: "创业成功", l_local: "德语 ≥70、人脉 ≥50", l_calm: "以上都没满足" };
+document.getElementById("lifeEnds").innerHTML = L.endings.map(e => endH(e, LEND[e.id])).join("");
+}
+</script>
+</body>
+</html>

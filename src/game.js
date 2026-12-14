@@ -10,7 +10,8 @@
     { k: "m", name: "存款", c: "#b8860b" },
     { k: "d", name: "德语", c: "#1d4f91" },
     { k: "h", name: "心态", c: "#c8102e" },
-    { k: "n", name: "人脉", c: "#1f7a4d" }
+    { k: "n", name: "人脉", c: "#1f7a4d" },
+    { k: "b", name: "健康", c: "#0e7c86" }
   ];
 
   /* ---------- small helpers ---------- */
@@ -112,11 +113,11 @@
     var role = pick(rng, G.roles);
     var city = pick(rng, G.cities);
     var trait = pick(rng, G.traits);
-    var name = pick(rng, G.names);
+    var name = pick(rng, G.surnames) + pick(rng, G.given);
     var friend = pick(rng, G.friendNames);
     var p1 = pick(rng, G.perks);
     var p2 = pick(rng, G.perks.filter(function (p) { return p.id !== p1.id && (p1.good || p.good); }));
-    var s = { m: role.m, d: role.d, h: role.h, n: role.n };
+    var s = { m: role.m, d: role.d, h: role.h, n: role.n, b: role.b };
     var perks = [p1.id, p2.id];
     if (has(perks, "classmate")) s.n += 20;
     if (has(perks, "b1")) s.d += 25;
@@ -124,7 +125,7 @@
     for (var k in trait.fx) s[k] += trait.fx[k];
     var legacy = store.data.legacy;
     if (legacy && legacy.stat) s[legacy.stat] += legacy.stat === "m" ? 500 : 8;
-    s.d = clamp(s.d, 0, 100); s.h = clamp(s.h, 0, 100); s.n = clamp(s.n, 0, 100);
+    s.d = clamp(s.d, 0, 100); s.h = clamp(s.h, 0, 100); s.n = clamp(s.n, 0, 100); s.b = clamp(s.b, 0, 100);
     run = {
       mode: mode, code: code, rng: rng, role: role, city: city, trait: trait, name: name, friend: friend, perks: perks,
       legacy: legacy, s: s, start: copy(s), f: {}, used: {}, usedMoments: {}, month: 1, queue: [],
@@ -261,7 +262,7 @@
   function statsHTML() {
     return STAT.map(function (st) {
       var v = run.s[st.k];
-      var val = st.k === "m" ? euro(v) : v;
+      var val = st.k === "m" ? (Math.abs(v) >= 10000 ? (v < 0 ? "-" : "") + "€" + (Math.abs(v) / 1000).toFixed(Math.abs(v) >= 100000 ? 0 : 1) + "k" : euro(v)) : v;
       var pct = st.k === "m" ? clamp(v / (run.mode === "life" ? 1000 : 100), 0, 100) : v;
       return '<div class="st" style="--c:' + st.c + '"><b>' + st.name + "</b><span>" + val + '</span><em><u style="width:' + pct + '%"></u></em></div>';
     }).join("");
@@ -457,7 +458,7 @@
     var fx = { m: pay, h: has(run.perks, "cooker") ? 0 : -3 };
     var res = applyFx(fx);
     var ms = run.monthStart;
-    var mood = (run.s.h - ms.h) + (run.s.d - ms.d) / 2 + (run.s.n - ms.n) / 2 + (run.s.m - ms.m) / 200;
+    var mood = (run.s.h - ms.h) + (run.s.b - ms.b) / 2 + (run.s.d - ms.d) / 2 + (run.s.n - ms.n) / 2 + (run.s.m - ms.m) / 200;
     run.monthMood.push(mood);
     addLine({ ic: mood >= 0 ? "✅" : "🌧️", g: "money", title: run.month + " 月结算 · " + (mood >= 0 ? "稳住了" : "有点难"), t: run.role.payText + (has(run.perks, "cooker") ? "，电饭煲的米饭香抵掉了想家。" : "，想家心态 -3。"), fx: res.fx });
     run.month++;
@@ -524,8 +525,11 @@
     if (run.s.n >= 50) hh += 2;
     if (has(run.perks, "cooker")) hh += 1;
     if (hh) fx.h = hh;
+    var bb = run.age >= 65 ? -3 : run.age >= 55 ? -2 : run.age >= 40 ? -1 : 0;
+    if (run.f.verein) bb += 1;
+    if (bb) fx.b = bb;
     var res = applyFx(fx);
-    var mood = (run.s.h - run.yearStart.h) + (run.s.d - run.yearStart.d) / 2 + (run.s.n - run.yearStart.n) / 2 + (run.s.m - run.yearStart.m) / 2000;
+    var mood = (run.s.h - run.yearStart.h) + (run.s.b - run.yearStart.b) / 2 + (run.s.d - run.yearStart.d) / 2 + (run.s.n - run.yearStart.n) / 2 + (run.s.m - run.yearStart.m) / 2000;
     run.yearMood.push(mood);
     addLine({ ic: "📒", g: "money", title: (2026 + run.y) + " 年终", t: LIFE_YEAR_TEXT(pay, kidCost), fx: res.fx });
     run.y++; run.age++; run.par++;
@@ -556,7 +560,7 @@
 
   function checkFail() {
     if (!run || run.ended) return true;
-    if (run.s.m < 0 || run.s.h <= 0) { run.ended = "pending"; stopClock(); setTimeout(ending, 700); return true; }
+    if (run.s.m < 0 || run.s.h <= 0 || run.s.b <= 0) { run.ended = "pending"; stopClock(); setTimeout(ending, 700); return true; }
     return false;
   }
 
@@ -748,13 +752,14 @@
       : "锦囊：" + run.perks.map(function (id) { return G.perks.filter(function (p) { return p.id === id; })[0].name; }).join("、") + "  ·  " + run.trait.k;
     txt(sub, 72, 618, 28, 400, "#5b6066");
     var y = 670;
-    STAT.forEach(function (st, i) {
-      var x = 72 + (i % 2) * 476, yy = y + Math.floor(i / 2) * 140;
-      rr(x, yy, 460, 122, 22); c.fillStyle = "#ffffff"; c.fill(); c.lineWidth = 3; c.strokeStyle = "#17191b"; c.stroke();
-      txt(st.name, x + 28, yy + 44, 28, 700, st.c);
+    var boxes = [["m", 72, 670, 460], ["b", 548, 670, 460], ["d", 72, 810, 300], ["h", 390, 810, 300], ["n", 708, 810, 300]];
+    boxes.forEach(function (bx) {
+      var st = STAT.filter(function (q) { return q.k === bx[0]; })[0], x = bx[1], yy = bx[2], w = bx[3];
+      rr(x, yy, w, 122, 22); c.fillStyle = "#ffffff"; c.fill(); c.lineWidth = 3; c.strokeStyle = "#17191b"; c.stroke();
+      txt(st.name, x + 24, yy + 44, 28, 700, st.c);
       var v = run.s[st.k];
-      txt(st.k === "m" ? euro(v) : String(v), x + 28, yy + 98, 46, 800, "#17191b");
-      if (st.k !== "m") { rr(x + 230, yy + 76, 200, 18, 9); c.fillStyle = "#ecebe6"; c.fill(); rr(x + 230, yy + 76, Math.max(18, 2 * v), 18, 9); c.fillStyle = st.c; c.fill(); }
+      txt(st.k === "m" ? euro(v) : String(v), x + 24, yy + 98, 46, 800, "#17191b");
+      if (st.k !== "m") { var bw = w - 150; rr(x + 126, yy + 78, bw, 16, 8); c.fillStyle = "#ecebe6"; c.fill(); rr(x + 126, yy + 78, Math.max(16, bw * v / 100), 16, 8); c.fillStyle = st.c; c.fill(); }
     });
     y = 990;
     if (!life) {
