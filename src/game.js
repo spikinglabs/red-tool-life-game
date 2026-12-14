@@ -324,7 +324,9 @@
       '<main class="draw">' +
       '<div class="land card flip">' +
       '<div class="land-head"><span class="big-ic">' + r.role.icon + '</span><div><small>你的身份</small><h2>' + esc(r.role.name) + "</h2></div></div>" +
-      '<p class="who">你叫 <b>' + esc(r.name) + "</b>，" + esc(r.trait.k) + "：" + esc(r.trait.t) + "。</p>" +
+      '<label class="myname"><span>你叫</span><input id="myname" type="text" maxlength="8" autocomplete="off" placeholder="' + esc(r.name) + '" value="' + esc(store.data.myName || "") + '"></label>' +
+      '<p class="hint">可以填你自己的名字，不填就叫 ' + esc(r.name) + '。名字只存在你的手机里。</p>' +
+      '<p class="who">' + esc(r.trait.k) + "：" + esc(r.trait.t) + "。</p>" +
       "<p>" + esc(r.role.line) + "</p>" + lifeLine +
       '<div class="city"><span>📍 ' + esc(r.city.k) + "</span>" + esc(r.city.line) + "</div>" +
       '<h3>随身锦囊</h3><ul class="perks">' + perkHTML + "</ul>" +
@@ -848,7 +850,12 @@
       o.addEventListener("click", function (ev) { var t = ev.target.closest ? ev.target.closest("[data-m]") : null; if (!t) return; document.body.removeChild(o); newRun(v, t.getAttribute("data-m")); drawScreen(); });
       return;
     }
-    if (a === "go") { sfx.tap(); clock.paused = false; playScreen(); return schedule(); }
+    if (a === "go") {
+      var inp = document.getElementById("myname");
+      var typed = inp ? String(inp.value || "").replace(/[<>&"'\s]/g, "").slice(0, 8) : "";
+      if (typed) run.name = typed;
+      if (typed !== (store.data.myName || "")) { store.data.myName = typed; store.save(); }
+      sfx.tap(); clock.paused = false; playScreen(); return schedule(); }
     if (a === "pick") {
       if (b.disabled) return;
       app.querySelectorAll(".choice").forEach(function (x) { x.disabled = true; });
