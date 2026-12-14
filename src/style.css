@@ -1,4 +1,4 @@
-/* 勇闯德国模拟器. Same look as the Allo Land sites: paper, ink, sign gold, a flag stripe,
+/* Termin 人生. Same look as the Allo Land sites: paper, ink, sign gold, a flag stripe,
    black-outlined signs. Colours per event group come from German road signs.
    Chrome 61 safe: no clamp(), no flex gap, no inset, no aspect-ratio. */
 @font-face { font-family: "Bricolage Grotesque"; font-style: normal; font-weight: 200 800; src: url(fonts/bricolage.woff2) format("woff2"); }

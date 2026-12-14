@@ -1,8 +1,12 @@
-/* 勇闯德国模拟器: all game content.
+/* Termin 人生 (Allo Land game): all game content.
    Stats: m = 存款 (€), d = 德语, h = 心态, n = 人脉 (0-100).
    Tips are real rules, checked against official or well-sourced pages in Dec 2026.
    Keep humour self-deprecating: never at the expense of Germans, women or any group. */
 var GAME = {};
+/* The game's name lives here only. titleA is highlighted in gold on the start screen. */
+GAME.title = "Termin 人生";
+GAME.titleA = "Termin";
+GAME.titleB = " 人生";
 
 GAME.roles = [
   { id: "stu", name: "留学生", icon: "🎓", line: "带着两个大箱子和一张录取通知书落地。",

@@ -1,4 +1,4 @@
-# 勇闯德国模拟器
+# Termin 人生 (formerly 勇闯德国模拟器)
 
 A Xiaohongshu 小工具 (mini tool): a replayable text game about life in Germany, in two modes.
 Time moves on its own like a timeline (pause, speed, skip to the next choice); only key moments stop for a choice.

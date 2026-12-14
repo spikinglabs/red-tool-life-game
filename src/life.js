@@ -1,4 +1,4 @@
-/* 勇闯德国模拟器 · 长线模式「德漂人生」content.
+/* Termin 人生 · 长线模式「德漂人生」content.
    One beat = one line in the timeline. One year = a few automatic lines and sometimes one choice.
    S (state): y years in Germany, age, st residence (stu seek work dep pr cit), job 0-5, home (wg rent own),
    partner, kids [ages], par (parents' age), f flags, s stats {m,d,h,n}, grind, worked (years in a job).

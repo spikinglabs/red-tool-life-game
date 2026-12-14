@@ -1,8 +1,9 @@
-/* 勇闯德国模拟器: game engine. Plain ES2017, no modules, no inline handlers
+/* Termin 人生 (Allo Land game): engine. Plain ES2017, no modules, no inline handlers
    (Xiaohongshu 小工具 rules: Android WebView / Chrome 61). */
 (function () {
   "use strict";
   var G = window.GAME;
+  var NAME = G.title, NAME_A = G.titleA, NAME_B = G.titleB;
   var app = document.getElementById("app");
   var CODE_ABC = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
   var STAT = [
@@ -255,7 +256,7 @@
 
   /* ---------- rendering ---------- */
   function top(inner) {
-    return '<div class="flag"></div><header class="bar"><span class="brand"><span class="logo" aria-hidden="true"></span>勇闯德国</span>' + (inner || "") + "</header>";
+    return '<div class="flag"></div><header class="bar"><span class="brand"><span class="logo" aria-hidden="true"></span>' + NAME + '</span>' + (inner || "") + "</header>";
   }
   function statsHTML() {
     return STAT.map(function (st) {
@@ -296,7 +297,7 @@
     show(top() +
       '<main class="start">' +
       '<p class="kicker">随机身份 · 随机城市 · 每局不同</p>' +
-      '<h1><mark>勇闯德国</mark>模拟器</h1>' +
+      '<h1><mark>' + NAME_A + '</mark>' + NAME_B + '</h1>' +
       '<p class="lead">抢 Termin、找房、分垃圾、等外管局。日子自己往前走，关键时刻才轮到你拿主意。</p>' +
       '<div class="modes">' +
       '<button class="mode" data-act="new" data-mode="year"><span>✈️</span><b>落地第一年</b><small>12 个月，约 3 分钟，有小游戏</small></button>' +
@@ -725,7 +726,7 @@
     var life = run.mode === "life";
     c.fillStyle = "#f6f5f2"; c.fillRect(0, 0, W, H);
     c.fillStyle = "#000"; c.fillRect(0, 0, W, 12); c.fillStyle = "#dd0000"; c.fillRect(0, 12, W, 12); c.fillStyle = "#ffce00"; c.fillRect(0, 24, W, 12);
-    txt("勇闯德国模拟器", 72, 120, 40, 800, "#17191b");
+    txt(NAME, 72, 120, 40, 800, "#17191b");
     txt(life ? "德漂人生 · 在德国 " + run.y + " 年" : "落地第一年 · 结局卡", 72, 170, 28, 400, "#5b6066");
     rr(W - 72 - 150, 70, 150, 150, 26); c.fillStyle = "#ffcc00"; c.fill(); c.lineWidth = 6; c.strokeStyle = "#17191b"; c.stroke();
     txt(e.g, W - 72 - 75, 185, 110, 800, "#17191b", "center");
@@ -806,7 +807,7 @@
       var modeName = run.mode === "life" ? "德漂人生" : "落地第一年";
       await t.postNote({
         title: ("我在德国活成了「" + run.ended.name + "」").slice(0, 20),
-        content: "勇闯德国模拟器 · " + modeName + "，我的结局是「" + run.ended.name + "」。\n" + run.role.name + " · " + run.city.k + " · 踩坑 " + run.pits + " 次\n挑战码 " + run.code + "（选" + modeName + "），输入就是同一个开局，来比比谁活得更好！\n#勇闯德国模拟器 #德国生活",
+        content: NAME + " · " + modeName + "，我的结局是「" + run.ended.name + "」。\n" + run.role.name + " · " + run.city.k + " · 踩坑 " + run.pits + " 次\n挑战码 " + run.code + "（选" + modeName + "），输入就是同一个开局，来比比谁活得更好！\n#" + NAME.replace(/\s/g, "") + " #德国生活",
         pageType: "photo_publish",
         mediaInfo: { image_resources: [{ url: path }] }
       });
