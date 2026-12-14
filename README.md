@@ -1,6 +1,15 @@
 # 勇闯德国模拟器
 
-A Xiaohongshu 小工具 (mini tool): a short, replayable text game about your first year in Germany.
+A Xiaohongshu 小工具 (mini tool): a replayable text game about life in Germany, in two modes.
+Time moves on its own like a timeline (pause, speed, skip to the next choice); only key moments stop for a choice.
+
+- 落地第一年: 12 months, 8 choices, 3 mini-games, about 3 minutes.
+- 德漂人生: year by year until retirement or until you go home. Residence (study, job search, work, PR,
+  citizenship), career, home, partner, kids and parents run as long-term threads; early choices change
+  later automatic events (German classes, Chinese school, overwork, buying a home, helping friends).
+  Content in `src/life.js`.
+
+First-year mode details:
 Random role (留学生, 码农, 陪读家属, 带娃家庭), random city, name, trait and two starting perks; 12 months,
 two events and a little moment per month, three mini-games (抢 Termin, 垃圾分类, 解码官方信), 13 endings,
 and a result card to save or post. Every pitfall comes with a real tip (路标), checked in December 2026.
@@ -9,7 +18,8 @@ Part of Allo Land (德国生活有路标). Same look as the Allo sites: paper, i
 
 ## Files
 
-- `src/index.html`: the single entry file. `src/data.js`: all content (events, moments, endings, tips).
+- `src/index.html`: the single entry file. `src/data.js`: first-year content (events, moments, endings, tips).
+  `src/life.js`: long-mode choices, automatic events and endings.
   `src/game.js`: engine. `src/style.css`, `src/fonts/` (Bricolage Grotesque, OFL).
 - `assets/icon.svg`, `assets/icon-512.png`: upload icon.
 - `scripts/build.sh`: builds `dist/yongchuang-deguo.zip` for upload.

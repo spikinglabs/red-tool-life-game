@@ -101,19 +101,20 @@
   };
 
   /* ---------- run state ---------- */
+  var L = window.LIFE;
   var run = null;
-  function newRun(code) {
-    var rng = rngFrom(seedOf(code));
+  var clock = { timer: null, paused: false, speed: 1, ff: false };
+  var SPEEDS = [{ k: "慢", ms: 2100 }, { k: "中", ms: 1200 }, { k: "快", ms: 480 }];
+
+  function newRun(code, mode) {
+    var rng = rngFrom(seedOf(code + (mode === "life" ? "L" : "")));
     var role = pick(rng, G.roles);
     var city = pick(rng, G.cities);
     var trait = pick(rng, G.traits);
     var name = pick(rng, G.names);
     var friend = pick(rng, G.friendNames);
-    var good = G.perks.filter(function (p) { return p.good; });
     var p1 = pick(rng, G.perks);
-    var rest = G.perks.filter(function (p) { return p.id !== p1.id && (p1.good || p.good); });
-    var p2 = pick(rng, rest);
-    if (!good.length) p2 = p1;
+    var p2 = pick(rng, G.perks.filter(function (p) { return p.id !== p1.id && (p1.good || p.good); }));
     var s = { m: role.m, d: role.d, h: role.h, n: role.n };
     var perks = [p1.id, p2.id];
     if (has(perks, "classmate")) s.n += 20;
@@ -124,46 +125,116 @@
     if (legacy && legacy.stat) s[legacy.stat] += legacy.stat === "m" ? 500 : 8;
     s.d = clamp(s.d, 0, 100); s.h = clamp(s.h, 0, 100); s.n = clamp(s.n, 0, 100);
     run = {
-      code: code, rng: rng, role: role, city: city, trait: trait, name: name, friend: friend, perks: perks,
-      legacy: legacy, s: s, start: copy(s), flags: {}, used: {}, usedMoments: {}, month: 1, queue: [],
-      pits: 0, tips: [], log: [], monthMood: [], monthStart: copy(s), laoganma: false, ended: null
+      mode: mode, code: code, rng: rng, role: role, city: city, trait: trait, name: name, friend: friend, perks: perks,
+      legacy: legacy, s: s, start: copy(s), f: {}, used: {}, usedMoments: {}, month: 1, queue: [],
+      pits: 0, tips: [], monthMood: [], monthStart: copy(s), laoganma: false, ended: null, ms: [], decisions: 0
     };
-    planMonth();
+    if (mode === "life") {
+      var st = L.start[role.id];
+      for (var x in st) if (x !== "m") run[x] = Array.isArray(st[x]) ? st[x].slice() : st[x];
+      run.s.m += st.m - role.m; run.start = copy(run.s);
+      run.y = 0; run.worked = 0; run.grind = 0; run.yearStart = copy(s); run.yearMood = [];
+      if (role.id === "stu") run.s.m += 0;
+      run.ms.push({ y: 0, t: "落地" + city.k });
+      run.snap = snapState();
+    } else {
+      run.dMonths = pickDecisionMonths(rng);
+    }
+    planNext();
   }
+  function pickDecisionMonths(rng) {
+    var ms = [1], pool = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+    while (ms.length < 8) { var i = Math.floor(rng() * pool.length); ms.push(pool.splice(i, 1)[0]); }
+    return ms;
+  }
+
+  /* ----- year mode planning ----- */
   function eligible(ev, m) {
     if (run.used[ev.id]) return false;
     if (m < ev.when[0] || m > ev.when[1]) return false;
     if (ev.who && !has(ev.who, run.role.id)) return false;
-    if (ev.need) for (var i = 0; i < ev.need.length; i++) if (!run.flags[ev.need[i]]) return false;
+    if (ev.need) for (var i = 0; i < ev.need.length; i++) if (!run.f[ev.need[i]]) return false;
     return true;
   }
-  function planMonth() {
-    var m = run.month, rng = run.rng, q = [];
+  function takeEvent(m, preferMini) {
     var pool = G.events.filter(function (e) { return eligible(e, m); });
-    pool.filter(function (e) { return e.force; }).forEach(function (e) { q.push({ type: "event", ev: e }); run.used[e.id] = 1; });
-    var want = 2;
-    while (q.length < want) {
-      var left = pool.filter(function (e) { return !run.used[e.id]; });
-      if (!left.length) break;
-      var e = pickW(rng, left, function (x) {
-        var w = 1;
-        if (x.who) w += 2;
-        if (x.need) w += 2;
-        if (x.when[1] === m) w += 3;
-        if (x.id === "friend1") w += 6;
-        return w;
-      });
-      run.used[e.id] = 1; q.push({ type: "event", ev: e });
-    }
+    if (!pool.length) return null;
+    var forced = pool.filter(function (e) { return e.force; });
+    var e = forced.length ? forced[0] : pickW(run.rng, pool, function (x) {
+      var w = 1;
+      if (x.who) w += 2;
+      if (x.need) w += 2;
+      if (x.when[1] === m) w += 3;
+      if (x.id === "friend1") w += 6;
+      if (preferMini && x.choices.some(function (c) { return c.mini; })) w += 4;
+      return w;
+    });
+    run.used[e.id] = 1;
+    return e;
+  }
+  function planMonthYear() {
+    var m = run.month, rng = run.rng, q = [];
+    q.push({ type: "divider", t: m + " 月", sub: run.city.k });
+    var isDecision = has(run.dMonths, m);
+    var autos = isDecision ? 1 : 2;
+    for (var i = 0; i < autos; i++) { var a = takeEvent(m, false); if (a) q.push({ type: "auto", ev: a }); }
     var moments = G.moments.filter(function (x, i) { return !run.usedMoments[i] && m >= x.m[0] && m <= x.m[1] && (!x.who || has(x.who, run.role.id)); });
-    if (moments.length && rng() < 0.85) {
+    if (moments.length && rng() < 0.9) {
       var special = moments.filter(function (x) { return x.m[0] === x.m[1]; });
       var mo = special.length && rng() < 0.7 ? pick(rng, special) : pick(rng, moments);
       run.usedMoments[G.moments.indexOf(mo)] = 1;
-      q.splice(rng() < 0.5 ? 0 : q.length, 0, { type: "moment", mo: mo });
+      q.splice(1 + Math.floor(rng() * q.length), 0, { type: "moment", mo: mo });
     }
+    if (isDecision) { var d = takeEvent(m, true); if (d) q.push({ type: "decide", ev: d }); }
     q.push({ type: "monthEnd" });
     run.queue = q;
+  }
+
+  /* ----- life mode planning ----- */
+  function lifeOk(x) { try { return x.cond(run); } catch (e) { return false; } }
+  function planYearLife() {
+    var rng = run.rng, q = [];
+    q.push({ type: "divider", t: (2026 + run.y) + " · " + run.age + " 岁", sub: "在德国第 " + (run.y + 1) + " 年" });
+    var autos = L.autos.filter(function (a) { return !(a.once && run.used["a_" + a.id]) && lifeOk(a); });
+    var nAuto = run.y === 0 ? 4 : 2 + (rng() < 0.5 ? 1 : 0);
+    var picked = [];
+    for (var i = 0; i < nAuto && autos.length; i++) {
+      var a = pickW(rng, autos, function (x) { return (x.w || 2) + (x.once ? 2 : 0); });
+      autos.splice(autos.indexOf(a), 1);
+      if (a.chance && rng() > a.chance(run)) continue;
+      picked.push(a);
+    }
+    picked.forEach(function (a) { q.push({ type: "lauto", a: a }); });
+    if (rng() < 0.45) {
+      var moments = G.moments.filter(function (x, i) { return !run.usedMoments[i] && (!x.who || has(x.who, run.role.id)); });
+      if (moments.length) { var mo = pick(rng, moments); run.usedMoments[G.moments.indexOf(mo)] = 1; q.splice(1 + Math.floor(rng() * q.length), 0, { type: "moment", mo: mo }); }
+    }
+    var ch = L.choices.filter(function (c) { return !run.used["c_" + c.id] && lifeOk(c); });
+    var forced = ch.filter(function (c) { return c.force; });
+    var c = null;
+    if (forced.length) c = forced[0];
+    else {
+      for (var j = 0; j < ch.length; j++) { var k = Math.floor(rng() * ch.length); if (rng() < (ch[k].chance || 0.3)) { c = ch[k]; break; } }
+    }
+    if (c) q.push({ type: "ldecide", c: c });
+    q.push({ type: "yearEnd" });
+    run.queue = q;
+  }
+  function planNext() { if (run.mode === "life") planYearLife(); else planMonthYear(); }
+
+  function snapState() { return { st: run.st, job: run.job, home: run.home, partner: run.partner, kids: run.kids.length, married: !!run.used.a_wedding }; }
+  function milestones() {
+    var a = run.snap, b = snapState(), y = run.y;
+    function add(t) { run.ms.push({ y: y, t: t }); }
+    if (b.job >= 2 && a.job < 2) add("第一份正式工作");
+    if (b.st === "pr" && a.st !== "pr") add("拿到永居");
+    if (b.st === "cit" && a.st !== "cit") add("入籍");
+    if (b.home === "own" && a.home !== "own") add("买房");
+    if (b.partner && !a.partner) add("遇见 TA");
+    if (b.married && !a.married) add("结婚");
+    if (b.kids > a.kids) add("孩子出生");
+    if (b.job === 5 && a.job < 5) add(run.startupWin ? "公司站稳" : "带团队");
+    run.snap = b;
   }
 
   function applyFx(fx) {
@@ -174,7 +245,7 @@
       if (k === "d" && v > 0 && has(run.perks, "shy")) v = Math.max(1, Math.round(v * 0.7));
       if (k === "h" && v < 0 && has(run.perks, "zen")) v = Math.round(v / 2);
       if (k === "h" && v <= -10 && has(run.perks, "laoganma") && !run.laoganma) { v = Math.round(v / 2); run.laoganma = true; note = "挖了一勺老干妈，心态损失减半。"; }
-      if (k === "h" && has(run.perks, "shy") && v > 0) v += 1;
+      if (!v) continue;
       out[k] = v;
       run.s[k] += v;
       if (k !== "m") run.s[k] = clamp(run.s[k], 0, 100);
@@ -186,173 +257,299 @@
   function top(inner) {
     return '<div class="flag"></div><header class="bar"><span class="brand"><span class="logo" aria-hidden="true"></span>勇闯德国</span>' + (inner || "") + "</header>";
   }
-  function statsHTML(delta) {
-    return '<div class="stats">' + STAT.map(function (st) {
+  function statsHTML() {
+    return STAT.map(function (st) {
       var v = run.s[st.k];
       var val = st.k === "m" ? euro(v) : v;
-      var pct = st.k === "m" ? clamp(v / 100, 0, 100) : v;
-      var d = delta && delta[st.k] ? '<i class="dl ' + (delta[st.k] > 0 ? "up" : "down") + '">' + (delta[st.k] > 0 ? "+" : "") + (st.k === "m" ? euro(delta[st.k]) : delta[st.k]) + "</i>" : "";
-      return '<div class="st" style="--c:' + st.c + '"><b>' + st.name + "</b><span>" + val + d + '</span><em><u style="width:' + pct + '%"></u></em></div>';
-    }).join("") + "</div>";
+      var pct = st.k === "m" ? clamp(v / (run.mode === "life" ? 1000 : 100), 0, 100) : v;
+      return '<div class="st" style="--c:' + st.c + '"><b>' + st.name + "</b><span>" + val + '</span><em><u style="width:' + pct + '%"></u></em></div>';
+    }).join("");
   }
   function roadHTML() {
-    var h = '<div class="road" aria-label="第 ' + run.month + ' 个月，共 12 个月">';
+    if (run.mode === "life") {
+      var parts = [L.stName[run.st] || "", L.jobName[run.job]];
+      if (run.home === "own") parts.push("有房");
+      if (run.partner) parts.push("有 TA");
+      if (run.kids.length) parts.push(run.kids.filter(function (k) { return k >= 0; }).length + " 个孩子");
+      return '<div class="lifebar"><b>' + (2026 + run.y) + "</b><span>" + run.age + " 岁 · 第 " + (run.y + 1) + " 年</span><i>" + esc(parts.join(" · ")) + "</i></div>";
+    }
+    var h = '<div class="road">';
     for (var i = 1; i <= 12; i++) {
       var cls = i < run.month ? (run.monthMood[i - 1] >= 0 ? "done good" : "done bad") : i === run.month ? "now" : "";
       h += '<span class="' + cls + '">' + i + "</span>";
     }
     return h + "</div>";
   }
-  function hud() {
-    return top('<span class="month"><b>' + run.month + "</b>月 · " + esc(run.city.k) + "</span>") + roadHTML() + statsHTML(run.lastDelta);
-  }
   function show(html, cls) {
     app.className = cls || "";
     app.innerHTML = html;
     window.scrollTo(0, 0);
-    var f = app.querySelector("[data-focus]"); if (f && f.focus) try { f.focus({ preventScroll: true }); } catch (e) { /* old webview */ }
-  }
-
-  /* Start screen */
-  function startScreen(msg) {
-    var seen = store.data.endings.length;
-    show(top() +
-      '<main class="start">' +
-      '<p class="kicker">落地第一年 · 12 个月</p>' +
-      '<h1><mark>勇闯德国</mark>模拟器</h1>' +
-      '<p class="lead">抢 Termin、找房、分垃圾、等外管局。随机身份，随机城市，每一局都不一样。你能活成什么样？</p>' +
-      '<div class="signrow" aria-hidden="true"><span style="--c:#1d4f91">🏛️ 办事</span><span style="--c:#1f7a4d">🏠 生活</span><span style="--c:#b8860b">💶 钱包</span><span style="--c:#8a4b2a">🤝 人</span><span style="--c:#c8102e">⚠️ 坑</span></div>' +
-      '<button class="btn big" data-act="new" data-focus>抽一张落地卡 →</button>' +
-      '<div class="codebox"><label for="code">朋友的挑战码</label><div><input id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="如 K7MD3Q"><button class="btn ghost" data-act="code">同一局开玩</button></div>' +
-      (msg ? '<p class="err">' + esc(msg) + "</p>" : "") + "</div>" +
-      (run && run.ended ? "" : "") +
-      '<p class="meta">' + (seen ? "已解锁结局 " + seen + " / " + G.endings.length + " · " : "") + "每个坑背后，都有一条真实的德国生活路标。</p>" +
-      (store.data.legacy ? '<p class="legacy">📜 上一位新来的给你留了张纸条：「' + esc(store.data.legacy.text) + "」</p>" : "") +
-      "</main>" + foot(), "s-start");
   }
   function foot() {
     return '<footer class="foot"><button class="sound" data-act="sound" aria-pressed="' + sound.on + '">' + (sound.on ? "♪ 声音开" : "♪ 声音关") + "</button><span>Allo Land · 德国生活有路标</span></footer>";
   }
 
-  /* Draw screen: reveal the landing card */
+  /* Start screen */
+  function startScreen(msg) {
+    stopClock();
+    var seen = store.data.endings.length;
+    show(top() +
+      '<main class="start">' +
+      '<p class="kicker">随机身份 · 随机城市 · 每局不同</p>' +
+      '<h1><mark>勇闯德国</mark>模拟器</h1>' +
+      '<p class="lead">抢 Termin、找房、分垃圾、等外管局。日子自己往前走，关键时刻才轮到你拿主意。</p>' +
+      '<div class="modes">' +
+      '<button class="mode" data-act="new" data-mode="year"><span>✈️</span><b>落地第一年</b><small>12 个月，约 3 分钟，有小游戏</small></button>' +
+      '<button class="mode dark" data-act="new" data-mode="life"><span>🧭</span><b>德漂人生</b><small>一年一年过到退休，早年的选择会影响后来</small></button>' +
+      "</div>" +
+      '<div class="codebox"><label for="code">朋友的挑战码</label><div><input id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="如 K7MD3Q"><button class="btn ghost" data-act="code">同一局</button></div>' +
+      '<p class="small">第一年和德漂人生都能用同一个码，各是各的开局。</p>' +
+      (msg ? '<p class="err">' + esc(msg) + "</p>" : "") + "</div>" +
+      '<div class="signrow" aria-hidden="true"><span style="--c:#1d4f91">🏛️ 办事</span><span style="--c:#1f7a4d">🏠 生活</span><span style="--c:#b8860b">💶 钱包</span><span style="--c:#8a4b2a">🤝 人</span><span style="--c:#c8102e">⚠️ 坑</span></div>' +
+      '<p class="meta">' + (seen ? "已解锁结局 " + seen + " / " + (G.endings.length + L.endings.length) + " · " : "") + "每个坑背后，都有一条真实的德国生活路标。</p>" +
+      (store.data.legacy ? '<p class="legacy">📜 上一位新来的给你留了张纸条：「' + esc(store.data.legacy.text) + "」</p>" : "") +
+      "</main>" + foot(), "s-start");
+  }
+
   function drawScreen() {
     var r = run;
     var perkHTML = r.perks.map(function (id) {
       var p = G.perks.filter(function (x) { return x.id === id; })[0];
       return '<li class="' + (p.good ? "good" : "bad") + '"><b>' + esc(p.name) + "</b><span>" + esc(p.text) + "</span></li>";
     }).join("");
-    show(top('<span class="month">挑战码 ' + r.code + "</span>") +
+    var lifeLine = r.mode === "life" ? '<p class="who">' + r.age + " 岁落地，" + (r.partner ? "和另一半一起" : "一个人") + (r.kids.length ? "，带着孩子" : "") + "。爸妈在国内，" + r.par + " 岁。</p>" : "";
+    show(top('<span class="month">' + (r.mode === "life" ? "德漂人生" : "第一年") + " · " + r.code + "</span>") +
       '<main class="draw">' +
       '<div class="land card flip">' +
       '<div class="land-head"><span class="big-ic">' + r.role.icon + '</span><div><small>你的身份</small><h2>' + esc(r.role.name) + "</h2></div></div>" +
       '<p class="who">你叫 <b>' + esc(r.name) + "</b>，" + esc(r.trait.k) + "：" + esc(r.trait.t) + "。</p>" +
-      '<p>' + esc(r.role.line) + "</p>" +
+      "<p>" + esc(r.role.line) + "</p>" + lifeLine +
       '<div class="city"><span>📍 ' + esc(r.city.k) + "</span>" + esc(r.city.line) + "</div>" +
       '<h3>随身锦囊</h3><ul class="perks">' + perkHTML + "</ul>" +
       (r.legacy ? '<p class="legacy">📜 前人纸条：「' + esc(r.legacy.text) + "」开局" + statName(r.legacy.stat) + "有加成。</p>" : "") +
-      "</div>" + statsHTML() +
-      '<button class="btn big" data-act="go" data-focus>落地！✈️</button>' +
-      '<button class="btn ghost" data-act="new">换一张</button>' +
+      "</div>" + '<div class="stats">' + statsHTML() + "</div>" +
+      '<button class="btn big" data-act="go">落地！✈️</button>' +
+      '<button class="btn ghost" data-act="new" data-mode="' + r.mode + '">换一张</button>' +
       "</main>", "s-draw");
     sfx.flip();
   }
   function statName(k) { var s = STAT.filter(function (x) { return x.k === k; })[0]; return s ? s.name : ""; }
 
-  /* Main loop: take the next item from the month's queue */
-  function next() {
+  /* Play screen: HUD on top, the decision sheet, the timeline feed, controls at the bottom. */
+  function playScreen() {
+    show('<div class="flag"></div><div class="hud">' + top('<span class="month" id="when"></span>') + '<div id="road"></div><div class="stats" id="stats"></div></div>' +
+      '<div id="sheet"></div><ol class="feed" id="feed"></ol>' +
+      '<nav class="ctl"><button data-act="pause" id="pauseBtn" aria-label="暂停">❚❚</button>' +
+      '<button data-act="speed" id="speedBtn"><b>' + SPEEDS[clock.speed].k + "</b><small>速度</small></button>" +
+      '<button data-act="skip" id="skipBtn"><b>⏭</b><small>下个抉择</small></button>' +
+      '<button data-act="sound" class="sound2">' + (sound.on ? "♪" : "♪̸") + "<small>声音</small></button></nav>", "s-play");
+    refreshHud();
+  }
+  function refreshHud() {
+    var w = document.getElementById("when"); if (!w) return;
+    w.innerHTML = run.mode === "life" ? "📍 " + esc(run.city.k) : "<b>" + run.month + "</b>月 · " + esc(run.city.k);
+    document.getElementById("road").innerHTML = roadHTML();
+    document.getElementById("stats").innerHTML = statsHTML();
+  }
+  function deltaHTML(fx) {
+    var h = "";
+    STAT.forEach(function (st) {
+      var v = fx && fx[st.k]; if (!v) return;
+      h += '<i class="dl ' + (v > 0 ? "up" : "down") + '" style="--c:' + st.c + '">' + st.name + " " + (v > 0 ? "+" : "") + (st.k === "m" ? euro(v) : v) + "</i>";
+    });
+    return h ? '<span class="dls">' + h + "</span>" : "";
+  }
+  function addLine(o) {
+    var feed = document.getElementById("feed"); if (!feed) return;
+    var li = document.createElement("li");
+    var g = G.groups[o.g || "life"] || G.groups.life;
+    if (o.divider) {
+      li.className = "divider";
+      li.innerHTML = "<b>" + esc(o.t) + "</b><span>" + esc(o.sub || "") + "</span>";
+    } else {
+      li.className = "line" + (o.moment ? " mom" : "") + (o.choice ? " chosen" : "") + (clock.ff ? "" : " in");
+      li.style.setProperty("--g", g.c);
+      li.innerHTML = '<span class="ic">' + (o.ic || "📍") + "</span><div>" +
+        (o.title ? "<b>" + esc(o.title) + "</b>" : "") +
+        (o.pick ? '<em class="pick">你选了：' + esc(o.pick) + "</em>" : "") +
+        "<p>" + esc(o.t) + "</p>" + (o.note ? '<p class="note">🌶️ ' + esc(o.note) + "</p>" : "") + deltaHTML(o.fx) +
+        (o.tip ? '<aside class="tip"><b>📍 路标 · ' + esc(o.tip.k) + "</b><p>" + esc(o.tip.t) + "</p></aside>" : "") + "</div>";
+    }
+    feed.insertBefore(li, feed.firstChild);
+    while (feed.children.length > 80) feed.removeChild(feed.lastChild);
+  }
+  function noteTip(id, tip) { if (tip && !has(run.tips, id)) run.tips.push(id); }
+
+  /* ---------- the clock ---------- */
+  function stopClock() { if (clock.timer) clearTimeout(clock.timer); clock.timer = null; }
+  function schedule() {
+    stopClock();
+    if (!run || run.ended || clock.paused || run.waiting) return;
+    if (clock.ff) { var n = 0; while (clock.ff && !run.waiting && !run.ended && n++ < 400) beat(); clock.ff = false; updateCtl(); return; }
+    clock.timer = setTimeout(function () { beat(); schedule(); }, SPEEDS[clock.speed].ms);
+  }
+  function updateCtl() {
+    var p = document.getElementById("pauseBtn"); if (p) { p.textContent = clock.paused ? "▶" : "❚❚"; p.setAttribute("aria-label", clock.paused ? "继续" : "暂停"); }
+    var s = document.getElementById("speedBtn"); if (s) s.innerHTML = "<b>" + SPEEDS[clock.speed].k + "</b><small>速度</small>";
+  }
+
+  function beat() {
     if (run.ended) return;
     var it = run.queue.shift();
-    if (!it) { planMonth(); return next(); }
-    if (it.type === "event") return eventScreen(it.ev);
-    if (it.type === "moment") return momentScreen(it.mo);
-    if (it.type === "monthEnd") return monthEnd();
+    if (!it) { planNext(); it = run.queue.shift(); }
+    if (it.type === "divider") { addLine({ divider: true, t: it.t, sub: it.sub }); if (!clock.ff) tone([523], 0.06, "sine"); }
+    else if (it.type === "moment") { var r0 = applyFx(it.mo.fx || {}); addLine({ ic: it.mo.ic, moment: true, t: it.mo.t, fx: r0.fx, note: r0.note }); }
+    else if (it.type === "auto") autoYear(it.ev);
+    else if (it.type === "decide") decideYear(it.ev);
+    else if (it.type === "monthEnd") monthEnd();
+    else if (it.type === "lauto") autoLife(it.a);
+    else if (it.type === "ldecide") decideLife(it.c);
+    else if (it.type === "yearEnd") yearEnd();
+    refreshHud();
+    checkFail();
   }
 
-  function eventScreen(ev) {
-    run.cur = ev;
-    run.lastDelta = null;
-    var g = G.groups[G.eventGroup[ev.id] || "life"];
-    var choices = ev.choices.map(function (c, i) {
-      if (c.need) for (var j = 0; j < c.need.length; j++) if (!run.flags[c.need[j]]) return "";
-      return '<button class="choice" data-act="pick" data-i="' + i + '"><span>' + esc(fill(c.t)) + "</span>" + (c.mini ? '<em class="mini-tag">小游戏</em>' : "") + "<i>→</i></button>";
-    }).join("");
-    show(hud() +
-      '<main class="play"><article class="card ev pop" style="--g:' + g.c + '">' +
-      '<div class="ev-top"><span class="chip">' + g.k + '</span><span class="ev-ic">' + (G.eventIcon[ev.id] || "📍") + "</span></div>" +
-      "<h2>" + esc(fill(ev.title)) + "</h2><p>" + esc(fill(ev.text)) + "</p></article>" +
-      '<div class="choices">' + choices + "</div></main>" + foot(), "s-play");
+  /* year mode: an event the character handles alone */
+  function autoYear(ev) {
+    var opts = ev.choices.filter(function (c) { if (!c.need) return true; for (var j = 0; j < c.need.length; j++) if (!run.f[c.need[j]]) return false; return true; });
+    var c = pickW(run.rng, opts, function (x) { return x === opts[0] ? 2 : 1; });
+    var out = c;
+    if (c.mini) out = run.rng() < 0.5 ? c.win : c.lose;
+    else if (c.chance !== undefined) out = run.rng() < c.chance ? c : c.fail;
+    finishYearEvent(ev, c, out, false);
   }
-
-  function choose(i) {
-    var ev = run.cur, c = ev.choices[i];
-    sfx.tap(); buzz("light");
-    if (c.mini) return miniGame(c.mini, function (won) { resolve(ev, won ? c.win : c.lose, won); });
-    if (c.chance !== undefined) {
-      var ok = run.rng() < c.chance;
-      return resolve(ev, ok ? c : c.fail, ok);
-    }
-    resolve(ev, c, null);
-  }
-
-  function resolve(ev, out, won) {
-    if (ev.id === "anmeldung" && won) run.flags.terminwin = true;
+  function finishYearEvent(ev, c, out, byPlayer) {
     var fx = copy(out.fx || {});
     if (has(run.perks, "lost") && (ev.id === "train" || ev.id === "train2")) fx.h = (fx.h || 0) - 4;
     var res = applyFx(fx);
-    (out.set || []).forEach(function (f) { run.flags[f] = true; });
-    var bad = (res.fx.h || 0) < 0 || (res.fx.m || 0) <= -100;
-    if (bad) run.pits++;
-    run.lastDelta = res.fx;
-    if (ev.tip && !has(run.tips, ev.id)) run.tips.push(ev.id);
-    (bad ? sfx.bad : sfx.good)();
+    (out.set || []).forEach(function (f) { run.f[f] = true; });
+    if ((res.fx.h || 0) < 0 || (res.fx.m || 0) <= -100) run.pits++;
+    noteTip(ev.id, ev.tip);
+    addLine({ g: G.eventGroup[ev.id], ic: G.eventIcon[ev.id], title: fill(ev.title), pick: fill(c.t), t: fill(out.r), fx: res.fx, note: res.note, tip: ev.tip, choice: byPlayer });
+    if (byPlayer) ((res.fx.h || 0) < 0 ? sfx.bad : sfx.good)();
+  }
+  function decideYear(ev) {
+    run.waiting = true;
     var g = G.groups[G.eventGroup[ev.id] || "life"];
-    var tip = ev.tip ? '<aside class="tip pop2"><b>📍 路标 · ' + esc(ev.tip.k) + "</b><p>" + esc(ev.tip.t) + "</p></aside>" : "";
-    show(hud() +
-      '<main class="play"><article class="card ev result" style="--g:' + g.c + '">' +
-      '<div class="ev-top"><span class="chip">' + g.k + '</span><span class="ev-ic">' + (G.eventIcon[ev.id] || "📍") + "</span></div>" +
-      "<h2>" + esc(fill(ev.title)) + '</h2><p class="res">' + esc(fill(out.r)) + "</p>" +
-      (res.note ? '<p class="note">🌶️ ' + esc(res.note) + "</p>" : "") + "</article>" + tip +
-      '<button class="btn big" data-act="next" data-focus>继续 →</button></main>' + foot(), "s-play");
-    checkFail();
+    var opts = ev.choices.map(function (c, i) {
+      if (c.need) for (var j = 0; j < c.need.length; j++) if (!run.f[c.need[j]]) return "";
+      return '<button class="choice" data-act="pick" data-i="' + i + '"><span>' + esc(fill(c.t)) + "</span>" + (c.mini ? '<em class="mini-tag">小游戏</em>' : "") + "<i>→</i></button>";
+    }).join("");
+    openSheet(g, G.eventIcon[ev.id], fill(ev.title), fill(ev.text), opts);
+    run.curEv = ev;
   }
-
-  function momentScreen(mo) {
-    run.lastDelta = applyFx(mo.fx || {}).fx;
-    show(hud() +
-      '<main class="play"><article class="card moment pop"><span class="mo-ic">' + mo.ic + '</span><small>小插曲</small><p>' + esc(mo.t) + "</p></article>" +
-      '<button class="btn big" data-act="next" data-focus>嗯 →</button></main>' + foot(), "s-play");
-    sfx.flip();
-    checkFail();
+  function chooseYear(i) {
+    var ev = run.curEv, c = ev.choices[i];
+    closeSheet();
+    var done = function (out, won) {
+      if (ev.id === "anmeldung" && won) run.f.terminwin = true;
+      finishYearEvent(ev, c, out, true);
+      run.decisions++;
+      resume();
+    };
+    if (c.mini) return miniGame(c.mini, function (won) { done(won ? c.win : c.lose, won); });
+    if (c.chance !== undefined) { var ok = run.rng() < c.chance; return done(ok ? c : c.fail, ok); }
+    done(c, null);
   }
-
   function monthEnd() {
     var pay = run.role.pay + run.city.rent;
-    var lines = [];
-    var fx = { m: pay, h: -3 };
-    lines.push([run.role.payText, pay]);
-    lines.push(["想家，心态 -3", null]);
-    if (run.city.rent) lines.push([run.city.k + (run.city.rent < 0 ? "房租偏贵" : "房租友好") + "（已算在内）", null]);
-    if (has(run.perks, "cooker")) { fx.h = 0; lines.push(["电饭煲的米饭香抵掉了想家", null]); }
+    var fx = { m: pay, h: has(run.perks, "cooker") ? 0 : -3 };
     var res = applyFx(fx);
     var ms = run.monthStart;
     var mood = (run.s.h - ms.h) + (run.s.d - ms.d) / 2 + (run.s.n - ms.n) / 2 + (run.s.m - ms.m) / 200;
     run.monthMood.push(mood);
-    run.lastDelta = res.fx;
-    var done = run.month;
+    addLine({ ic: mood >= 0 ? "✅" : "🌧️", g: "money", title: run.month + " 月结算 · " + (mood >= 0 ? "稳住了" : "有点难"), t: run.role.payText + (has(run.perks, "cooker") ? "，电饭煲的米饭香抵掉了想家。" : "，想家心态 -3。"), fx: res.fx });
     run.month++;
     run.monthStart = copy(run.s);
-    if (checkFail()) return;
-    if (done >= 12) return ending();
-    show(hud() +
-      '<main class="play"><article class="card month-end pop"><small>' + done + ' 月结算</small><h2>' + (mood >= 0 ? "这个月，稳住了 ✅" : "这个月，有点难 🌧️") + "</h2>" +
-      "<ul>" + lines.map(function (l) { return "<li><span>" + esc(l[0]) + "</span>" + (l[1] !== null ? "<b>" + (l[1] >= 0 ? "+" : "") + euro(l[1]) + "</b>" : "") + "</li>"; }).join("") + "</ul>" +
-      '<p class="next-m">下一站：' + (done + 1) + " 月</p></article>" +
-      '<button class="btn big" data-act="next" data-focus>进入 ' + (done + 1) + " 月 →</button></main>" + foot(), "s-play");
+    if (run.month > 12 && !checkFail()) { run.ended = "pending"; setTimeout(ending, 600); }
   }
 
+  /* life mode */
+  function autoLife(a) {
+    if (a.once) run.used["a_" + a.id] = 1;
+    if (a.pre) a.pre(run, run.rng);
+    var t = typeof a.t === "function" ? a.t(run) : a.t;
+    var fx = typeof a.fx === "function" ? a.fx(run) : a.fx;
+    var res = applyFx(fx || {});
+    (a.set || []).forEach(function (f) { run.f[f] = true; });
+    if (a.fn) a.fn(run, run.rng);
+    if ((res.fx.h || 0) <= -5 || (res.fx.m || 0) <= -1000) run.pits++;
+    noteTip("a_" + a.id, a.tip);
+    addLine({ g: a.g, ic: a.ic, t: t, fx: res.fx, note: res.note, tip: a.tip });
+    milestones();
+  }
+  function decideLife(c) {
+    if (!lifeOk(c)) return;
+    run.waiting = true;
+    run.curC = c;
+    var g = G.groups[c.g || "life"];
+    var opts = c.opts.map(function (o, i) {
+      if (o.need && !o.need(run)) return "";
+      return '<button class="choice" data-act="pick" data-i="' + i + '"><span>' + esc(o.t) + "</span><i>→</i></button>";
+    }).join("");
+    openSheet(g, c.ic, c.title, c.text, opts);
+  }
+  function chooseLife(i) {
+    var c = run.curC, o = c.opts[i];
+    closeSheet();
+    run.used["c_" + c.id] = 1;
+    var res = applyFx(o.fx || {});
+    (o.set || []).forEach(function (f) { run.f[f] = true; });
+    var t = o.r;
+    if (o.fn) { var r2 = o.fn(run, run.rng); if (typeof r2 === "string") t = r2; }
+    if (o.leave) run.leave = o.leave;
+    run.decisions++;
+    noteTip("c_" + c.id, c.tip);
+    addLine({ g: c.g, ic: c.ic, title: c.title, pick: o.t, t: t, fx: res.fx, note: res.note, tip: c.tip, choice: true });
+    ((res.fx.h || 0) < 0 ? sfx.bad : sfx.good)();
+    milestones();
+    refreshHud();
+    if (run.leave) { run.ms.push({ y: run.y, t: "回国" }); run.ended = "pending"; setTimeout(ending, 700); return; }
+    resume();
+  }
+  function yearEnd() {
+    var pay = L.pay[run.job] || 0;
+    if (run.partner) pay += (run.role.id === "fam" || run.role.id === "kid") ? 4000 : 2500;
+    var kidCost = run.kids.filter(function (k) { return k >= 0 && k < 19; }).length * 1500;
+    var fx = { m: pay - kidCost + run.city.rent * 3 };
+    var hh = -4;
+    if (run.partner) hh += 2;
+    if (run.s.n >= 50) hh += 2;
+    if (has(run.perks, "cooker")) hh += 1;
+    if (hh) fx.h = hh;
+    var res = applyFx(fx);
+    var mood = (run.s.h - run.yearStart.h) + (run.s.d - run.yearStart.d) / 2 + (run.s.n - run.yearStart.n) / 2 + (run.s.m - run.yearStart.m) / 2000;
+    run.yearMood.push(mood);
+    addLine({ ic: "📒", g: "money", title: (2026 + run.y) + " 年终", t: LIFE_YEAR_TEXT(pay, kidCost), fx: res.fx });
+    run.y++; run.age++; run.par++;
+    run.kids = run.kids.map(function (k) { return k + 1; });
+    if (run.st === "work" || run.job >= 2) run.worked = (run.worked || 0) + 1;
+    run.yearStart = copy(run.s);
+    if (run.age >= 67 && !checkFail()) {
+      if (!run.f.retireAsked) run.f.retDE = true;
+      run.ms.push({ y: run.y, t: "退休" });
+      run.ended = "pending"; setTimeout(ending, 600);
+    }
+  }
+  function LIFE_YEAR_TEXT(pay, kidCost) {
+    var bits = [(run.partner ? "两个人" : L.jobName[run.job]) + "，这一年" + (pay > 0 ? "存下 " + euro(pay) : "勉强收支平衡")];
+    if (kidCost) bits.push("孩子开销 " + euro(kidCost));
+    return bits.join("，") + "。";
+  }
+
+  function openSheet(g, ic, title, text, opts) {
+    stopClock();
+    var sh = document.getElementById("sheet");
+    sh.innerHTML = '<article class="card ev decide pop" style="--g:' + g.c + '"><div class="ev-top"><span class="chip">要做个决定 · ' + g.k + '</span><span class="ev-ic">' + (ic || "📍") + "</span></div><h2>" + esc(title) + "</h2><p>" + esc(text) + '</p><div class="choices">' + opts + "</div></article>";
+    tone([392, 523], 0.25, "sine", 0.15); buzz("light");
+    sh.scrollIntoView ? window.scrollTo(0, 0) : null;
+  }
+  function closeSheet() { var sh = document.getElementById("sheet"); if (sh) sh.innerHTML = ""; sfx.tap(); buzz("light"); }
+  function resume() { run.waiting = false; refreshHud(); if (!checkFail()) schedule(); }
+
   function checkFail() {
-    if (run.ended) return true;
-    if (run.s.m < 0 || run.s.h <= 0) { setTimeout(ending, 0); run.ended = "pending"; return true; }
+    if (!run || run.ended) return true;
+    if (run.s.m < 0 || run.s.h <= 0) { run.ended = "pending"; stopClock(); setTimeout(ending, 700); return true; }
     return false;
   }
 
@@ -465,11 +662,16 @@
     });
   }
 
+
   /* ---------- ending ---------- */
   function ending() {
     if (run.ended && run.ended !== "pending") return;
-    var e = null;
-    for (var i = 0; i < G.endings.length; i++) if (G.endings[i].test(run.s, run.flags, run.role.id, run.start)) { e = G.endings[i]; break; }
+    stopClock();
+    var list = run.mode === "life" ? L.endings : G.endings, e = null;
+    for (var i = 0; i < list.length; i++) {
+      var ok = run.mode === "life" ? list[i].test(run) : list[i].test(run.s, run.f, run.role.id, run.start);
+      if (ok) { e = list[i]; break; }
+    }
     run.ended = e;
     sfx.end(); buzz("medium");
     if (!has(store.data.endings, e.id)) store.data.endings.push(e.id);
@@ -481,19 +683,27 @@
     store.data.legacy = run.legacyOut;
     store.save();
     var img = cardImage(e);
-    var learned = run.tips.map(function (id) { var ev = G.events.filter(function (x) { return x.id === id; })[0]; return "<li><b>" + esc(ev.tip.k) + "</b>" + esc(ev.tip.t) + "</li>"; }).join("");
-    show(top('<span class="month">挑战码 ' + run.code + "</span>") +
+    var tipList = run.tips.map(function (id) {
+      var tip = null;
+      if (id.indexOf("a_") === 0) { var a = L.autos.filter(function (x) { return "a_" + x.id === id; })[0]; tip = a && a.tip; }
+      else if (id.indexOf("c_") === 0) { var c = L.choices.filter(function (x) { return "c_" + x.id === id; })[0]; tip = c && c.tip; }
+      else { var ev = G.events.filter(function (x) { return x.id === id; })[0]; tip = ev && ev.tip; }
+      return tip ? "<li><b>" + esc(tip.k) + "</b>" + esc(tip.t) + "</li>" : "";
+    }).join("");
+    show(top('<span class="month">' + (run.mode === "life" ? "德漂人生" : "第一年") + " · " + run.code + "</span>") +
       '<main class="end">' +
       '<img class="endcard pop" alt="结局卡：' + esc(e.name) + '" src="' + img + '">' +
       '<div class="end-btns">' +
       '<button class="btn big" data-act="save" hidden>保存结局卡到相册</button>' +
       '<button class="btn big alt" data-act="post" hidden>发笔记晒结局</button>' +
-      '<button class="btn big" data-act="new">再闯一次 →</button>' +
+      '<button class="btn big" data-act="new" data-mode="' + run.mode + '">再闯一次 →</button>' +
+      '<button class="btn ghost" data-act="new" data-mode="' + (run.mode === "life" ? "year" : "life") + '">' + (run.mode === "life" ? "试试「落地第一年」" : "试试「德漂人生」长线模式") + "</button>" +
       '<button class="btn ghost" data-act="same">用同一个挑战码重玩</button>' +
+      '<button class="btn ghost" data-act="home">回到首页</button>' +
       '</div><p class="hint">把挑战码 <b>' + run.code + "</b> 发到评论区，朋友输入后就是同一个开局。看看谁活得更好。</p>" +
       '<p class="legacy">📜 你给下一位新来的留了张纸条：「' + esc(run.legacyOut.text) + "」</p>" +
-      (learned ? '<section class="learned"><h3>📍 这一局你解锁的路标（' + run.tips.length + "）</h3><ul>" + learned + "</ul></section>" : "") +
-      '<p class="meta">已解锁结局 ' + store.data.endings.length + " / " + G.endings.length + "。路标内容核对于 2026 年 12 月，规定会变，办事前请以官方为准。</p>" +
+      (tipList ? '<section class="learned"><h3>📍 这一局你解锁的路标（' + run.tips.length + "）</h3><ul>" + tipList + "</ul></section>" : "") +
+      '<p class="meta">已解锁结局 ' + store.data.endings.length + " / " + (G.endings.length + L.endings.length) + "。路标内容核对于 2026 年 12 月，规定会变，办事前请以官方为准。</p>" +
       "</main>" + foot(), "s-end");
     tool(9420, ["saveImageToPhotosAlbum"]).then(function (t) { if (t) app.querySelector('[data-act="save"]').hidden = false; });
     tool(9430, ["postNote"]).then(function (t) { if (t) app.querySelector('[data-act="post"]').hidden = false; });
@@ -512,49 +722,68 @@
       for (var i = 0; i < s.length; i++) { var t = line + s[i]; if (c.measureText(t).width > maxW && line) { c.fillText(line, x, yy); line = s[i]; yy += lh; } else line = t; }
       if (line) c.fillText(line, x, yy); return yy;
     }
+    var life = run.mode === "life";
     c.fillStyle = "#f6f5f2"; c.fillRect(0, 0, W, H);
     c.fillStyle = "#000"; c.fillRect(0, 0, W, 12); c.fillStyle = "#dd0000"; c.fillRect(0, 12, W, 12); c.fillStyle = "#ffce00"; c.fillRect(0, 24, W, 12);
     txt("勇闯德国模拟器", 72, 120, 40, 800, "#17191b");
-    txt("落地第一年 · 结局卡", 72, 170, 28, 400, "#5b6066");
-    // grade sign
+    txt(life ? "德漂人生 · 在德国 " + run.y + " 年" : "落地第一年 · 结局卡", 72, 170, 28, 400, "#5b6066");
     rr(W - 72 - 150, 70, 150, 150, 26); c.fillStyle = "#ffcc00"; c.fill(); c.lineWidth = 6; c.strokeStyle = "#17191b"; c.stroke();
     txt(e.g, W - 72 - 75, 185, 110, 800, "#17191b", "center");
-    // title plate
-    rr(72, 250, W - 144, 250, 30); c.fillStyle = e.fail ? "#c8102e" : "#17191b"; c.fill();
-    txt(e.fail ? "结局" : "解锁结局", 112, 310, 30, 700, "#ffcc00");
-    var tsize = e.name.length > 10 ? 64 : 84;
-    txt(e.name, 112, 405, tsize, 800, "#ffffff");
-    wrap(e.c, 112, 460, W - 224, 28, 38, "#e8e6df");
-    // who
-    txt(run.role.icon + " " + run.name + " · " + run.role.name + " · " + run.city.k, 72, 575, 36, 700, "#17191b");
-    txt("锦囊：" + run.perks.map(function (id) { return G.perks.filter(function (p) { return p.id === id; })[0].name; }).join("、") + "  ·  " + run.trait.k, 72, 625, 28, 400, "#5b6066");
-    // stats
-    var y = 690;
+    var fail = e.g === "C";
+    rr(72, 250, W - 144, 250, 30); c.fillStyle = fail ? "#c8102e" : "#17191b"; c.fill();
+    txt(fail ? "结局" : "解锁结局", 112, 310, 30, 700, "#ffcc00");
+    txt(e.name, 112, 405, e.name.length > 10 ? 60 : 80, 800, "#ffffff");
+    wrap(e.c, 112, 455, W - 224, 27, 36, "#e8e6df");
+    var who = run.role.icon + " " + run.name + " · " + run.role.name + " · " + run.city.k;
+    if (life) who += " · " + run.age + " 岁";
+    txt(who, 72, 570, 34, 700, "#17191b");
+    var sub = life ? [L.stName[run.st], L.jobName[run.job], run.home === "own" ? "有房" : "租房", run.partner ? "有 TA" : "单身", run.kids.length ? run.kids.length + " 个孩子" : ""].filter(Boolean).join(" · ")
+      : "锦囊：" + run.perks.map(function (id) { return G.perks.filter(function (p) { return p.id === id; })[0].name; }).join("、") + "  ·  " + run.trait.k;
+    txt(sub, 72, 618, 28, 400, "#5b6066");
+    var y = 670;
     STAT.forEach(function (st, i) {
-      var x = 72 + (i % 2) * 476, yy = y + Math.floor(i / 2) * 150;
-      rr(x, yy, 460, 130, 22); c.fillStyle = "#ffffff"; c.fill(); c.lineWidth = 3; c.strokeStyle = "#17191b"; c.stroke();
-      txt(st.name, x + 28, yy + 48, 28, 700, st.c);
+      var x = 72 + (i % 2) * 476, yy = y + Math.floor(i / 2) * 140;
+      rr(x, yy, 460, 122, 22); c.fillStyle = "#ffffff"; c.fill(); c.lineWidth = 3; c.strokeStyle = "#17191b"; c.stroke();
+      txt(st.name, x + 28, yy + 44, 28, 700, st.c);
       var v = run.s[st.k];
-      txt(st.k === "m" ? euro(v) : String(v), x + 28, yy + 102, 48, 800, "#17191b");
-      if (st.k !== "m") { rr(x + 230, yy + 80, 200, 18, 9); c.fillStyle = "#ecebe6"; c.fill(); rr(x + 230, yy + 80, Math.max(18, 2 * v), 18, 9); c.fillStyle = st.c; c.fill(); }
+      txt(st.k === "m" ? euro(v) : String(v), x + 28, yy + 98, 46, 800, "#17191b");
+      if (st.k !== "m") { rr(x + 230, yy + 76, 200, 18, 9); c.fillStyle = "#ecebe6"; c.fill(); rr(x + 230, yy + 76, Math.max(18, 2 * v), 18, 9); c.fillStyle = st.c; c.fill(); }
     });
-    // road of 12 months
-    y = 1045;
-    txt("我的 12 个月", 72, y, 30, 700, "#17191b");
-    var n = run.monthMood.length;
-    c.lineWidth = 8; c.strokeStyle = "#17191b"; c.beginPath(); c.moveTo(100, y + 70); c.lineTo(100 + 11 * 80, y + 70); c.stroke();
-    for (var i = 0; i < 12; i++) {
-      var cx = 100 + i * 80, good = run.monthMood[i] >= 0, reached = i < n;
-      c.beginPath(); c.arc(cx, y + 70, 26, 0, Math.PI * 2);
-      c.fillStyle = !reached ? "#dddbd5" : good ? "#1f7a4d" : "#c8102e"; c.fill();
-      c.lineWidth = 4; c.strokeStyle = "#17191b"; c.stroke();
-      txt(String(i + 1), cx, y + 80, 24, 700, reached ? "#ffffff" : "#5b6066", "center");
+    y = 990;
+    if (!life) {
+      txt("我的 12 个月", 72, y + 10, 30, 700, "#17191b");
+      var n = run.monthMood.length;
+      c.lineWidth = 8; c.strokeStyle = "#17191b"; c.beginPath(); c.moveTo(100, y + 80); c.lineTo(100 + 11 * 80, y + 80); c.stroke();
+      for (var i = 0; i < 12; i++) {
+        var cx = 100 + i * 80, reached = i < n;
+        c.beginPath(); c.arc(cx, y + 80, 26, 0, Math.PI * 2);
+        c.fillStyle = !reached ? "#dddbd5" : run.monthMood[i] >= 0 ? "#1f7a4d" : "#c8102e"; c.fill();
+        c.lineWidth = 4; c.strokeStyle = "#17191b"; c.stroke();
+        txt(String(i + 1), cx, y + 90, 24, 700, reached ? "#ffffff" : "#5b6066", "center");
+      }
+    } else {
+      txt("我的德漂路线", 72, y - 5, 30, 700, "#17191b");
+      var span = Math.max(1, run.y), x0 = 100, x1 = W - 100, ly = y + 95;
+      // year segments coloured by how the year went
+      var segW = (x1 - x0) / Math.max(1, run.yearMood.length);
+      run.yearMood.forEach(function (m, i) { c.fillStyle = m >= 0 ? "#1f7a4d" : "#c8102e"; c.fillRect(x0 + i * segW, ly - 6, Math.ceil(segW), 12); });
+      c.lineWidth = 3; c.strokeStyle = "#17191b"; c.strokeRect(x0, ly - 6, x1 - x0, 12);
+      var ms = run.ms.slice(0, 1).concat(run.ms.slice(1).slice(-6));
+      var gap = ms.length > 1 ? (x1 - x0) / (ms.length - 1) : 0;
+      ms.forEach(function (m, i) {
+        var cx = ms.length > 1 ? x0 + gap * i : (x0 + x1) / 2;
+        c.beginPath(); c.arc(cx, ly, 16, 0, Math.PI * 2); c.fillStyle = "#ffcc00"; c.fill(); c.lineWidth = 4; c.strokeStyle = "#17191b"; c.stroke();
+        var up = i % 2 === 0;
+        c.font = "700 24px " + font; var hw = c.measureText(m.t).width / 2;
+        var lx = clamp(cx, 40 + hw, W - 40 - hw);
+        txt(m.t, lx, up ? ly - 32 : ly + 46, 24, 700, "#17191b", "center");
+        txt((2026 + m.y) + "", lx, up ? ly - 58 : ly + 70, 20, 400, "#5b6066", "center");
+      });
     }
-    txt("踩坑 " + run.pits + " 次  ·  解锁路标 " + run.tips.length + " 条", 72, y + 155, 32, 700, "#17191b");
-    // code + footer
+    txt("踩坑 " + run.pits + " 次  ·  解锁路标 " + run.tips.length + " 条  ·  做了 " + run.decisions + " 个决定", 72, 1205, 30, 700, "#17191b");
     rr(72, 1240, W - 144, 120, 24); c.fillStyle = "#ffcc00"; c.fill(); c.lineWidth = 4; c.strokeStyle = "#17191b"; c.stroke();
     txt("挑战码 " + run.code, 112, 1300, 44, 800, "#17191b");
-    txt("输入挑战码，和我玩同一个开局", 112, 1340, 26, 400, "#17191b");
+    txt("首页输入挑战码，选「" + (life ? "德漂人生" : "落地第一年") + "」，和我玩同一个开局", 112, 1340, 26, 400, "#17191b");
     txt("现实里少踩坑：小红书搜 Allo Land", W / 2, 1405, 26, 700, "#5b6066", "center");
     run.cardData = cv.toDataURL("image/png");
     return run.cardData;
@@ -574,9 +803,10 @@
     try {
       var path = run.cardData;
       if (typeof t.writeTempFile === "function") { var r = await t.writeTempFile({ data: run.cardData }); if (r && r.filePath) path = r.filePath; }
+      var modeName = run.mode === "life" ? "德漂人生" : "落地第一年";
       await t.postNote({
         title: ("我在德国活成了「" + run.ended.name + "」").slice(0, 20),
-        content: "勇闯德国模拟器，我的结局是「" + run.ended.name + "」。\n" + run.role.name + " · " + run.city.k + " · 踩坑 " + run.pits + " 次\n挑战码 " + run.code + "，输入就是同一个开局，来比比谁活得更好！\n#勇闯德国模拟器 #德国生活",
+        content: "勇闯德国模拟器 · " + modeName + "，我的结局是「" + run.ended.name + "」。\n" + run.role.name + " · " + run.city.k + " · 踩坑 " + run.pits + " 次\n挑战码 " + run.code + "（选" + modeName + "），输入就是同一个开局，来比比谁活得更好！\n#勇闯德国模拟器 #德国生活",
         pageType: "photo_publish",
         mediaInfo: { image_resources: [{ url: path }] }
       });
@@ -588,29 +818,43 @@
   }
 
   /* ---------- input ---------- */
-  app.addEventListener("click", function (e) {
-    var b = e.target.closest ? e.target.closest("[data-act]") : null; if (!b) return;
+  var pendingMode = "year";
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest ? e.target.closest("[data-act]") : null; if (!b || !app.contains(b)) return;
     var a = b.getAttribute("data-act");
-    if (a === "sound") { sound.on = !sound.on; b.textContent = sound.on ? "♪ 声音开" : "♪ 声音关"; b.setAttribute("aria-pressed", sound.on); if (sound.on) sfx.tap(); return; }
-    if (a === "new") { sfx.tap(); newRun(newCode()); return drawScreen(); }
-    if (a === "same") { sfx.tap(); newRun(run.code); return drawScreen(); }
+    if (a === "sound") { sound.on = !sound.on; if (b.classList.contains("sound2")) b.innerHTML = (sound.on ? "♪" : "♪̸") + "<small>声音</small>"; else { b.textContent = sound.on ? "♪ 声音开" : "♪ 声音关"; b.setAttribute("aria-pressed", sound.on); } if (sound.on) sfx.tap(); return; }
+    if (a === "new") { sfx.tap(); var m = b.getAttribute("data-mode") || "year"; newRun(newCode(), m); return drawScreen(); }
+    if (a === "same") { sfx.tap(); newRun(run.code, run.mode); return drawScreen(); }
+    if (a === "home") { sfx.tap(); return startScreen(); }
     if (a === "code") {
       var v = (document.getElementById("code").value || "").toUpperCase().replace(/\s/g, "");
       if (!codeOk(v)) return startScreen("挑战码是 6 位字母和数字，再看一下？");
-      sfx.tap(); newRun(v); return drawScreen();
+      sfx.tap();
+      var o = document.createElement("div");
+      o.className = "ov"; o.innerHTML = '<div class="ov-in pop"><h3>挑战码 ' + v + '</h3><p class="mini-h">朋友玩的是哪个模式？</p><button class="btn big" data-m="year">落地第一年</button><button class="btn" data-m="life">德漂人生</button></div>';
+      document.body.appendChild(o);
+      o.addEventListener("click", function (ev) { var t = ev.target.closest ? ev.target.closest("[data-m]") : null; if (!t) return; document.body.removeChild(o); newRun(v, t.getAttribute("data-m")); drawScreen(); });
+      return;
     }
-    if (a === "go" || a === "next") { sfx.tap(); return next(); }
-    if (a === "pick") { if (b.disabled) return; app.querySelectorAll(".choice").forEach(function (x) { x.disabled = true; }); return choose(+b.getAttribute("data-i")); }
+    if (a === "go") { sfx.tap(); clock.paused = false; playScreen(); return schedule(); }
+    if (a === "pick") {
+      if (b.disabled) return;
+      app.querySelectorAll(".choice").forEach(function (x) { x.disabled = true; });
+      var i = +b.getAttribute("data-i");
+      return run.mode === "life" ? chooseLife(i) : chooseYear(i);
+    }
+    if (a === "pause") { clock.paused = !clock.paused; updateCtl(); sfx.tap(); if (clock.paused) stopClock(); else schedule(); return; }
+    if (a === "speed") { clock.speed = (clock.speed + 1) % SPEEDS.length; updateCtl(); sfx.tap(); if (!clock.paused) schedule(); return; }
+    if (a === "skip") { if (run.waiting) return; sfx.tap(); clock.paused = false; clock.ff = true; updateCtl(); return schedule(); }
     if (a === "save") return saveCard();
     if (a === "post") return postCard();
   });
 
-  /* NodeList.forEach / Element.closest exist in Chrome 61; keep a guard for odd webviews. */
   if (window.NodeList && !NodeList.prototype.forEach) NodeList.prototype.forEach = Array.prototype.forEach;
 
   fitTop();
-  store.load().then(function () { startScreen(); }, function () { startScreen(); });
+  store.load().then(function () { if (!run) startScreen(); }, function () { if (!run) startScreen(); });
   startScreen();
 
-  window.__game = { newRun: newRun, get run() { return run; }, next: next, choose: choose };
+  window.__game = { newRun: newRun, get run() { return run; }, clock: clock };
 })();

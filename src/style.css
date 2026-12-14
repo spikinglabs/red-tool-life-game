@@ -182,3 +182,53 @@ mark { background: var(--gold); color: #17191b; padding: 0 .12em; border-radius:
 .sound { padding: 6px 12px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--card); font-size: 13px; font-weight: 700; }
 .toast { position: fixed; left: 50%; bottom: 30px; z-index: 60; transform: translateX(-50%); padding: 10px 16px; border-radius: 999px; background: var(--ink); color: var(--paper); font-weight: 700; }
 @media (max-width: 360px) { h1 { font-size: 36px; } .st span { font-size: 14px; } .ev h2 { font-size: 21px; } }
+
+/* ---------- v2: mode picker, auto timeline, controls ---------- */
+.small { font-size: 12px; color: var(--ink-soft); margin: 8px 0 0; }
+.modes { display: grid; grid-template-columns: 1fr; grid-gap: 10px; margin: 6px 0 4px; }
+.mode { display: grid; grid-template-columns: 52px 1fr; grid-template-rows: auto auto; align-items: center; text-align: left; padding: 14px 16px; border: 1.5px solid #17191b; border-radius: 16px; background: var(--gold); color: #17191b; box-shadow: 0 4px 0 #17191b; transition: transform .1s ease, box-shadow .1s ease; }
+.mode span { grid-row: 1 / 3; font-size: 34px; line-height: 1; }
+.mode b { font: 800 21px/1.2 var(--display); }
+.mode small { font-size: 14px; opacity: .85; }
+.mode.dark { background: #17191b; color: #fff; }
+.mode.dark small { color: #ffcc00; opacity: 1; }
+.mode:active { transform: translateY(2px); box-shadow: 0 2px 0 #17191b; }
+.ov .btn + .btn { margin-top: 10px; }
+
+.s-play { padding-bottom: 86px; }
+.hud { position: -webkit-sticky; position: sticky; top: 0; z-index: 20; margin: 0 -14px; padding: var(--top) 14px 8px; margin-top: calc(-1 * var(--top)); background: var(--paper); border-bottom: 1.5px solid var(--line); }
+.hud .bar { padding-bottom: 6px; }
+.lifebar { display: flex; align-items: baseline; flex-wrap: wrap; margin: 0 0 8px; }
+.lifebar b { font: 800 26px/1 var(--display); margin-right: 8px; }
+.lifebar span { font-weight: 700; margin-right: 8px; }
+.lifebar i { font-style: normal; font-size: 13px; color: var(--ink-soft); }
+
+.feed { list-style: none; margin: 10px 0 0; padding: 0; }
+.feed li { margin: 0 0 8px; }
+.feed .in { animation: pop .35s cubic-bezier(.2, 1.4, .4, 1) both; }
+.divider { display: flex; align-items: baseline; padding: 10px 2px 2px; }
+.divider b { font: 800 20px/1 var(--display); padding: 3px 10px; border-radius: 8px; background: var(--ink); color: var(--paper); margin-right: 8px; }
+.divider span { color: var(--ink-soft); font-size: 13px; font-weight: 700; }
+.line { display: flex; align-items: flex-start; padding: 10px 12px; border-radius: 14px; background: var(--card); border: 1.5px solid var(--line); border-left: 6px solid var(--g); }
+.line .ic { flex: none; width: 34px; font-size: 24px; line-height: 1.2; }
+.line div { flex: 1; min-width: 0; }
+.line b { display: block; font-size: 15px; }
+.line p { margin: 2px 0 0; font-size: 15px; }
+.line.mom { background: var(--tint); border-left-color: var(--line); }
+.line.chosen { border-color: #17191b; border-left-color: var(--g); box-shadow: 0 3px 0 #17191b; }
+.pick { display: inline-block; margin: 2px 0; padding: 1px 8px; border-radius: 6px; background: var(--gold-bg); font-style: normal; font-size: 13px; font-weight: 700; }
+.dls { display: flex; flex-wrap: wrap; margin-top: 4px; }
+.dls .dl { display: inline-block; margin: 2px 6px 0 0; padding: 1px 7px; border-radius: 6px; font: 700 12px/1.5 var(--cjk); background: var(--tint); }
+.dls .dl.up { color: var(--green); }
+.dls .dl.down { color: var(--red); }
+.line .tip { margin: 8px 0 2px; padding: 8px 10px; border-radius: 10px; }
+.line .tip b { font-size: 13px; }
+.line .tip p { font-size: 13px; }
+
+#sheet .decide { margin: 12px 0 4px; border-top-width: 8px; box-shadow: 0 5px 0 #17191b; }
+#sheet .chip { background: var(--g); }
+
+.ctl { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; justify-content: center; padding: 8px 10px 12px; background: var(--card); border-top: 1.5px solid #17191b; }
+.ctl button { flex: 1; max-width: 130px; margin: 0 4px; padding: 6px 0; border: 1.5px solid var(--line); border-radius: 12px; background: var(--paper); font: 800 18px/1.1 var(--display); }
+.ctl button small { display: block; font: 400 11px/1.3 var(--cjk); color: var(--ink-soft); }
+.ctl #pauseBtn { background: var(--gold); color: #17191b; border-color: #17191b; max-width: 64px; }
