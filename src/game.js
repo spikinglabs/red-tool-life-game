@@ -130,7 +130,7 @@
       mode: mode, code: code, rng: rng, role: role, city: city, trait: trait, name: name, friend: friend, perks: perks,
       legacy: legacy, s: s, start: copy(s), f: {}, used: {}, usedMoments: {}, month: 1, queue: [],
       pits: 0, tips: [], monthMood: [], monthStart: copy(s), laoganma: false, ended: null, ms: [], decisions: 0,
-      raise: 0, loan: 0, loan0: 0, refund: 0, tot: { gross: 0, tax: 0, sv: 0, housing: 0, living: 0, kids: 0, save: 0 }
+      hist: [], raise: 0, loan: 0, loan0: 0, refund: 0, tot: { gross: 0, tax: 0, sv: 0, housing: 0, living: 0, kids: 0, save: 0 }
     };
     if (mode === "life") {
       var st = L.start[role.id];
@@ -143,6 +143,7 @@
     } else {
       run.dMonths = pickDecisionMonths(rng);
     }
+    run.hist.push({ t: mode === "life" ? run.age + "岁" : "落地", s: copy(run.s) });
     planNext();
   }
   function pickDecisionMonths(rng) {
@@ -273,7 +274,7 @@
       var v = run.s[st.k];
       var val = st.k === "m" ? (Math.abs(v) >= 10000 ? (v < 0 ? "-" : "") + "€" + (Math.abs(v) / 1000).toFixed(Math.abs(v) >= 100000 ? 0 : 1) + "k" : euro(v)) : v;
       var pct = st.k === "m" ? clamp(v / (run.mode === "life" ? 1000 : 100), 0, 100) : v;
-      return '<div class="st" style="--c:' + st.c + '"><b>' + st.name + "</b><span>" + val + '</span><em><u style="width:' + pct + '%"></u></em></div>';
+      return '<div class="st" data-act="chart" data-k="' + st.k + '" role="button" style="--c:' + st.c + '"><b>' + st.name + "</b><span>" + val + '</span><em><u style="width:' + pct + '%"></u></em></div>';
     }).join("");
   }
   function roadHTML() {
@@ -480,6 +481,7 @@
     var mood = (run.s.h - ms.h) + (run.s.b - ms.b) / 2 + (run.s.d - ms.d) / 2 + (run.s.n - ms.n) / 2 + (run.s.m - ms.m) / 200;
     run.monthMood.push(mood);
     addLine({ ic: mood >= 0 ? "✅" : "🌧️", g: "money", title: run.month + " 月结算 · " + (mood >= 0 ? "稳住了" : "有点难"), t: payText + (has(run.perks, "cooker") ? "，电饭煲的米饭香抵掉了想家。" : "，想家心态 -3。"), fx: res.fx });
+    run.hist.push({ t: run.month + "月", s: copy(run.s) });
     run.month++;
     run.monthStart = copy(run.s);
     if (run.month > 12 && !checkFail()) { run.ended = "pending"; setTimeout(ending, 600); }
@@ -562,6 +564,7 @@
     run.yearMood.push(mood);
     addLine({ ic: "📒", g: "money", title: (2026 + run.y) + " 年终", t: LIFE_YEAR_TEXT(r, refundNow, pay), fx: res.fx });
     run.y++; run.age++; run.par++;
+    run.hist.push({ t: run.age + "岁", s: copy(run.s) });
     run.kids = run.kids.map(function (k) { return k + 1; });
     if (run.st === "work" || run.job >= 2) run.worked = (run.worked || 0) + 1;
     run.yearStart = copy(run.s);
@@ -615,6 +618,58 @@
     if (kind === "trash") return miniTrash(done);
     if (kind === "letter") return miniLetter(done);
     done(true);
+  }
+
+  /* Curves: every stat month by month (第一年) or year by year (德漂人生). Opens from any stat box. */
+  function chartSVG(k) {
+    var st = STAT.filter(function (x) { return x.k === k; })[0];
+    var pts = run.hist.slice();
+    var last = pts[pts.length - 1];
+    if (!last || JSON.stringify(last.s) !== JSON.stringify(run.s)) pts.push({ t: "现在", s: copy(run.s) });
+    var W = 320, H = 190, L0 = 44, R0 = 10, T0 = 12, B0 = 28;
+    var vals = pts.map(function (p) { return p.s[k]; });
+    var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+    if (k !== "m") { lo = Math.min(lo, 0); hi = Math.max(hi, 100); }
+    if (lo > 0 && k === "m") lo = 0;
+    if (hi === lo) hi = lo + 1;
+    var n = pts.length, x = function (i) { return L0 + (n === 1 ? (W - L0 - R0) / 2 : i * (W - L0 - R0) / (n - 1)); };
+    var y = function (v) { return T0 + (hi - v) * (H - T0 - B0) / (hi - lo); };
+    var fmt = function (v) { return k === "m" ? (Math.abs(v) >= 10000 ? (v < 0 ? "-" : "") + "€" + Math.round(Math.abs(v) / 1000) + "k" : euro(v)) : String(v); };
+    var g = "";
+    [lo, (lo + hi) / 2, hi].forEach(function (v) {
+      g += '<line x1="' + L0 + '" x2="' + (W - R0) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="#e2e0d9" stroke-width="1"/>' +
+        '<text x="' + (L0 - 6) + '" y="' + (y(v) + 4) + '" text-anchor="end" font-size="10" fill="#6b6f74">' + fmt(Math.round(v)) + "</text>";
+    });
+    if (k === "m" && lo < 0) g += '<line x1="' + L0 + '" x2="' + (W - R0) + '" y1="' + y(0) + '" y2="' + y(0) + '" stroke="#c8102e" stroke-dasharray="3 3"/>';
+    var step = Math.max(1, Math.ceil(n / 6));
+    pts.forEach(function (p, i) { if ((i % step === 0 && i < n - 2) || i === 0 || i === n - 1) g += '<text x="' + x(i) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="10" fill="#6b6f74">' + esc(p.t) + "</text>"; });
+    var d = pts.map(function (p, i) { return (i ? "L" : "M") + x(i).toFixed(1) + " " + y(p.s[k]).toFixed(1); }).join(" ");
+    var area = d + " L" + x(n - 1).toFixed(1) + " " + y(Math.max(lo, 0)).toFixed(1) + " L" + x(0).toFixed(1) + " " + y(Math.max(lo, 0)).toFixed(1) + " Z";
+    g += '<path d="' + area + '" fill="' + st.c + '" opacity=".12"/>';
+    g += '<path d="' + d + '" fill="none" stroke="' + st.c + '" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>';
+    var iMax = vals.indexOf(Math.max.apply(null, vals)), iMin = vals.indexOf(Math.min.apply(null, vals));
+    pts.forEach(function (p, i) { if (n <= 14 || i === n - 1 || i === iMax || i === iMin) g += '<circle cx="' + x(i) + '" cy="' + y(p.s[k]) + '" r="' + (i === n - 1 ? 5 : 3) + '" fill="' + (i === n - 1 ? st.c : "#fff") + '" stroke="' + st.c + '" stroke-width="2"/>'; });
+    var first = vals[0], now = vals[vals.length - 1];
+    var sum = "最高 " + fmt(Math.max.apply(null, vals)) + "（" + pts[iMax].t + "）· 最低 " + fmt(Math.min.apply(null, vals)) + "（" + pts[iMin].t + "）· 比开局 " + (now - first >= 0 ? "+" : "") + fmt(now - first);
+    return '<svg viewBox="0 0 ' + W + " " + H + '" class="chart" role="img" aria-label="' + st.name + '曲线">' + g + "</svg><p class=\"chart-sum\">" + esc(sum) + "</p>";
+  }
+  function openChart(k) {
+    var wasPaused = clock.paused;
+    if (!run.ended) { clock.paused = true; stopClock(); }
+    var o = overlay("");
+    function draw(kk) {
+      o.firstChild.innerHTML = '<div class="chart-tabs">' + STAT.map(function (st) {
+        return '<button data-k="' + st.k + '" class="' + (st.k === kk ? "on" : "") + '" style="--c:' + st.c + '">' + st.name + "</button>";
+      }).join("") + "</div>" + chartSVG(kk) + '<button class="btn" data-close="1">' + (run.ended ? "关闭" : "关闭，继续") + "</button>";
+    }
+    draw(k);
+    o.addEventListener("click", function (e) {
+      var t = e.target.closest ? e.target.closest("[data-k],[data-close]") : null;
+      if (!t && e.target !== o) return;
+      if (t && t.getAttribute("data-k")) { sfx.tap(); return draw(t.getAttribute("data-k")); }
+      o.parentNode.removeChild(o);
+      if (!run.ended && !run.waiting) { clock.paused = wasPaused; updateCtl(); if (!wasPaused) schedule(); }
+    });
   }
 
   function overlay(html) {
@@ -753,6 +808,7 @@
       '<div class="end-btns">' +
       '<button class="btn big" data-act="save" hidden>保存结局卡到相册</button>' +
       '<button class="btn big alt" data-act="post" hidden>发笔记晒结局</button>' +
+      '<button class="btn" data-act="chart" data-k="m">📈 看这' + (run.mode === "life" ? "些年" : "一年") + '的数值曲线</button>' +
       '<button class="btn big" data-act="new" data-mode="' + run.mode + '">再闯一次 →</button>' +
       '<button class="btn ghost" data-act="new" data-mode="' + (run.mode === "life" ? "year" : "life") + '">' + (run.mode === "life" ? "试试「落地第一年」" : "试试「德漂人生」长线模式") + "</button>" +
       '<button class="btn ghost" data-act="same">用同一个挑战码重玩</button>' +
@@ -884,6 +940,7 @@
     if (a === "new") { sfx.tap(); var m = b.getAttribute("data-mode") || "year"; newRun(newCode(), m); return drawScreen(); }
     if (a === "same") { sfx.tap(); newRun(run.code, run.mode); return drawScreen(); }
     if (a === "home") { sfx.tap(); return startScreen(); }
+    if (a === "chart") { sfx.tap(); return openChart(b.getAttribute("data-k") || "m"); }
     if (a === "code") {
       var v = (document.getElementById("code").value || "").toUpperCase().replace(/\s/g, "");
       if (!codeOk(v)) return startScreen("挑战码是 6 位字母和数字，再看一下？");
