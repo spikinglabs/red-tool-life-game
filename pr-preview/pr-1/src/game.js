@@ -136,6 +136,7 @@
       var st = L.start[role.id];
       for (var x in st) if (x !== "m") run[x] = Array.isArray(st[x]) ? st[x].slice() : st[x];
       run.s.m += st.m - role.m; run.start = copy(run.s);
+      run.startInfo = { home: run.home, st: run.st, job: run.job, partner: run.partner, kids: run.kids.length, lic: run.lic };
       run.y = 0; run.worked = 0; run.grind = 0; run.yearStart = copy(s); run.yearMood = [];
       if (role.id === "stu") run.s.m += 0;
       run.ms.push({ y: 0, t: "落地" + city.k });
@@ -480,6 +481,7 @@
     var done = function (out, won) {
       if (ev.id === "anmeldung" && won) run.f.terminwin = true;
       finishYearEvent(ev, c, out, true);
+      (run.pickLog = run.pickLog || []).push({ y: 0, mon: run.month, c: ev.id, title: fill(ev.title), t: fill(c.t) });
       run.decisions++;
       resume();
     };
@@ -565,7 +567,7 @@
     closeSheet();
     run.used["c_" + c.id] = run.y + 1;
     run.picked = run.picked || {}; run.picked[c.id + ":" + i] = run.y + 1;
-    (run.pickLog = run.pickLog || []).push({ y: run.y, c: c.id, t: typeof o.t === "function" ? o.t(run) : o.t });
+    (run.pickLog = run.pickLog || []).push({ y: run.y, mon: run.lifeMonth, c: c.id, title: typeof c.title === "function" ? c.title(run) : c.title, t: typeof o.t === "function" ? o.t(run) : o.t });
     var res = applyFx((typeof o.fx === "function" ? o.fx(run) : o.fx) || {});
     (o.set || []).forEach(function (f) { run.f[f] = true; });
     var t = o.r;
@@ -851,11 +853,12 @@
     }).join("");
     show(top('<span class="month">' + (run.mode === "life" ? "德漂人生" : "第一年") + " · " + run.code + "</span>") +
       '<main class="end">' +
-      '<img class="endcard pop" alt="结局卡：' + esc(e.name) + '" src="' + img + '">' +
+      '<div class="cards">' + allCards().map(function (src, i) { return '<img class="endcard' + (i ? "" : " pop") + '" alt="' + ["结局卡：" + esc(e.name), "开局对比结局", "数值曲线", "重点时刻"][i] + '" src="' + src + '">'; }).join("") + "</div>" +
+      '<p class="meta cards-hint">左右滑动看 ' + run.cards.length + " 张卡片，发笔记时会一起带上</p>" +
       (run.mode === "life" ? moneySummary() : "") +
       '<div class="end-btns">' +
-      '<button class="btn big" data-act="save" hidden>保存结局卡到相册</button>' +
-      '<button class="btn big alt" data-act="post" hidden>发笔记晒结局</button>' +
+      '<button class="btn big" data-act="save" hidden>保存全部卡片到相册</button>' +
+      '<button class="btn big alt" data-act="post" hidden>发笔记晒结局（多图）</button>' +
       '<button class="btn" data-act="chart" data-k="m">📈 看这' + (run.mode === "life" ? "些年" : "一年") + '的数值曲线</button>' +
       '<button class="btn big" data-act="new" data-mode="' + run.mode + '">再闯一次 →</button>' +
       '<button class="btn ghost" data-act="new" data-mode="' + (run.mode === "life" ? "year" : "life") + '">' + (run.mode === "life" ? "试试「落地第一年」" : "试试「德漂人生」长线模式") + "</button>" +
@@ -951,26 +954,145 @@
     return run.cardData;
   }
 
+
+  /* Extra share cards: 开局 vs 结局, the stat curves, and the key moments. Same size and look as the ending card. */
+  function cardKit() {
+    var W = 1080, H = 1440, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    var c = cv.getContext("2d"), font = '"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",sans-serif';
+    var k = { W: W, H: H, cv: cv, c: c, font: font };
+    k.rr = function (x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
+    k.txt = function (s, x, y, size, weight, color, align) { c.font = (weight || 400) + " " + size + "px " + font; c.fillStyle = color || "#17191b"; c.textAlign = align || "left"; c.fillText(s, x, y); };
+    k.fit = function (s, maxW, size, weight) { c.font = (weight || 400) + " " + size + "px " + font; if (c.measureText(s).width <= maxW) return s; while (s.length > 1 && c.measureText(s + "…").width > maxW) s = s.slice(0, -1); return s + "…"; };
+    k.frame = function (n, title, sub) {
+      c.fillStyle = "#f6f5f2"; c.fillRect(0, 0, W, H);
+      c.fillStyle = "#000"; c.fillRect(0, 0, W, 12); c.fillStyle = "#dd0000"; c.fillRect(0, 12, W, 12); c.fillStyle = "#ffce00"; c.fillRect(0, 24, W, 12);
+      k.txt(NAME, 72, 120, 40, 800); k.txt(sub, 72, 170, 28, 400, "#5b6066");
+      k.rr(W - 72 - 110, 76, 110, 110, 22); c.fillStyle = "#ffcc00"; c.fill(); c.lineWidth = 5; c.strokeStyle = "#17191b"; c.stroke();
+      k.txt(n, W - 72 - 55, 150, 52, 800, "#17191b", "center");
+      k.txt(title, 72, 280, 64, 800);
+      k.txt("挑战码 " + run.code + " · 小红书搜 Allo Land", W / 2, H - 50, 26, 700, "#5b6066", "center");
+    };
+    return k;
+  }
+  function statFmt(kk, v) { return kk === "m" ? (Math.abs(v) >= 10000 ? (v < 0 ? "-" : "") + "€" + (Math.abs(v) / 1000).toFixed(Math.abs(v) >= 100000 ? 0 : 1) + "k" : euro(v)) : String(v); }
+  function situation(info, end) {
+    var life = run.mode === "life";
+    if (!life) return end ? ["第 12 个月", run.f.flat ? "有自己的房子" : run.f.wg ? "住 WG" : "", run.f.anm ? "已登记住址" : "", run.f.friend ? "交到了朋友" : ""].filter(Boolean)
+      : ["刚落地", run.trait.k].concat(run.perks.map(function (id) { return G.perks.filter(function (p) { return p.id === id; })[0].name; }));
+    var homeName = function (h) { return h === "own" ? "有房" : h === "wg" ? "住 WG" : "租房"; };
+    if (!end) return [L.stName[info.st], L.jobName[info.job], homeName(info.home), info.lic === "cn" ? "国内有驾照" : "没有驾照", info.partner ? "有 TA" : "单身", info.kids ? info.kids + " 个孩子" : ""].filter(Boolean);
+    return [L.stName[run.st], L.jobName[run.job], homeName(run.home)].concat(L.assetList(run)).concat([run.partner ? "有 TA" : "单身", run.kids.length ? run.kids.length + " 个孩子" : ""]).filter(Boolean);
+  }
+  function cardCompare() {
+    var k = cardKit(), c = k.c, W = k.W, life = run.mode === "life";
+    var age0 = life ? run.age - run.y : null;
+    k.frame("2", "开局 vs 结局", run.role.icon + " " + run.name + " · " + run.role.name + " · " + run.city.k);
+    var cols = [
+      { h: "开局", when: life ? "2026 · " + age0 + " 岁" : "落地第 1 个月", s: run.start, lines: situation(run.startInfo || {}, false), bg: "#ffffff" },
+      { h: "结局", when: life ? (2026 + run.y) + " · " + run.age + " 岁" : "第 12 个月", s: run.s, lines: situation(null, true), bg: "#fff6d1" }
+    ];
+    cols.forEach(function (col, i) {
+      var x = 72 + i * 480, w = 456, y = 340;
+      k.rr(x, y, w, 900, 28); c.fillStyle = col.bg; c.fill(); c.lineWidth = 4; c.strokeStyle = "#17191b"; c.stroke();
+      k.txt(col.h, x + 32, y + 72, 48, 800); k.txt(col.when, x + 32, y + 118, 28, 400, "#5b6066");
+      var yy = y + 175;
+      STAT.forEach(function (st) {
+        var v = col.s[st.k];
+        k.txt(st.name, x + 32, yy, 28, 700, st.c); k.txt(statFmt(st.k, v), x + w - 32, yy, 34, 800, "#17191b", "right");
+        if (st.k !== "m") { k.rr(x + 32, yy + 16, w - 64, 12, 6); c.fillStyle = "#ecebe6"; c.fill(); k.rr(x + 32, yy + 16, Math.max(12, (w - 64) * clamp(v, 0, 100) / 100), 12, 6); c.fillStyle = st.c; c.fill(); }
+        else if (i === 1) { var dm = run.s.m - run.start.m; k.txt((dm >= 0 ? "+" : "") + statFmt("m", dm), x + w - 32, yy + 36, 22, 700, dm >= 0 ? "#1f7a4d" : "#c8102e", "right"); }
+        yy += 82;
+      });
+      yy += 10;
+      col.lines.slice(0, 7).forEach(function (t) { k.rr(x + 32, yy - 32, w - 64, 46, 23); c.fillStyle = "#f6f5f2"; c.fill(); k.txt(k.fit(t, w - 100, 26, 700), x + 52, yy, 26, 700, "#17191b"); yy += 56; });
+    });
+    k.txt("→", W / 2, 790, 60, 800, "#17191b", "center");
+    return k.cv.toDataURL("image/png");
+  }
+  function cardCurves() {
+    var k = cardKit(), c = k.c, W = k.W, life = run.mode === "life";
+    k.frame("3", "这些" + (life ? "年" : "月") + "的曲线", life ? "2026 到 " + (2026 + run.y) + " · 每年一个点" : "落地第一年 · 每月一个点");
+    var pts = run.hist.slice(); var last = pts[pts.length - 1];
+    if (!last || JSON.stringify(last.s) !== JSON.stringify(run.s)) pts.push({ t: life ? String(2026 + run.y) : "结束", s: copy(run.s) });
+    var boxes = [["m", 72, 330, 936, 300], ["b", 72, 660, 456, 260], ["d", 552, 660, 456, 260], ["h", 72, 950, 456, 260], ["n", 552, 950, 456, 260]];
+    boxes.forEach(function (bx) {
+      var kk = bx[0], x = bx[1], y = bx[2], w = bx[3], h = bx[4], st = STAT.filter(function (q) { return q.k === kk; })[0];
+      k.rr(x, y, w, h, 24); c.fillStyle = "#fff"; c.fill(); c.lineWidth = 3; c.strokeStyle = "#17191b"; c.stroke();
+      var vals = pts.map(function (p) { return p.s[kk]; }), first = vals[0], now = vals[vals.length - 1];
+      k.txt(st.name, x + 24, y + 46, 30, 800, st.c);
+      k.txt(statFmt(kk, first) + " → " + statFmt(kk, now), x + w - 24, y + 46, 28, 800, "#17191b", "right");
+      var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+      if (kk !== "m") { lo = 0; hi = 100; } else { lo = Math.min(lo, 0); }
+      if (hi === lo) hi = lo + 1;
+      var px0 = x + 24, px1 = x + w - 24, py0 = y + 70, py1 = y + h - 44, n = pts.length;
+      var X = function (i) { return n === 1 ? (px0 + px1) / 2 : px0 + i * (px1 - px0) / (n - 1); }, Y = function (v) { return py0 + (hi - v) * (py1 - py0) / (hi - lo); };
+      c.strokeStyle = "#e2e0d9"; c.lineWidth = 2; c.beginPath(); c.moveTo(px0, py1); c.lineTo(px1, py1); c.stroke();
+      if (kk === "m" && lo < 0) { c.setLineDash([8, 6]); c.strokeStyle = "#c8102e"; c.beginPath(); c.moveTo(px0, Y(0)); c.lineTo(px1, Y(0)); c.stroke(); c.setLineDash([]); }
+      c.beginPath(); vals.forEach(function (v, i) { if (i) c.lineTo(X(i), Y(v)); else c.moveTo(X(i), Y(v)); });
+      c.lineWidth = 6; c.lineJoin = "round"; c.lineCap = "round"; c.strokeStyle = st.c; c.stroke();
+      c.lineTo(X(n - 1), Y(Math.max(lo, 0))); c.lineTo(X(0), Y(Math.max(lo, 0))); c.closePath(); c.globalAlpha = 0.12; c.fillStyle = st.c; c.fill(); c.globalAlpha = 1;
+      c.beginPath(); c.arc(X(n - 1), Y(now), 9, 0, Math.PI * 2); c.fillStyle = st.c; c.fill();
+      k.txt(pts[0].t, px0, y + h - 14, 20, 400, "#5b6066"); k.txt(pts[n - 1].t, px1, y + h - 14, 20, 400, "#5b6066", "right");
+      var iMax = vals.indexOf(Math.max.apply(null, vals));
+      if (kk === "m" && iMax > 0 && iMax < n - 1) k.txt("最高 " + statFmt("m", vals[iMax]) + "（" + pts[iMax].t + "）", (px0 + px1) / 2, y + h - 14, 20, 700, "#5b6066", "center");
+    });
+    if (life && run.tot && run.tot.gross) {
+      var T = run.tot;
+      k.txt(k.fit("一共挣了 " + statFmt("m", T.gross) + "，交税 " + statFmt("m", T.tax) + "，社保 " + statFmt("m", T.sv) + "，住房 " + statFmt("m", T.housing), W - 144, 26, 700), 72, 1270, 26, 700, "#17191b");
+    }
+    return k.cv.toDataURL("image/png");
+  }
+  function cardMoments() {
+    var k = cardKit(), c = k.c, W = k.W, life = run.mode === "life";
+    k.frame("4", "重点时刻", life ? "在德国 " + run.y + " 年 · 做了 " + run.decisions + " 个决定" : "落地第一年 · 做了 " + run.decisions + " 个决定");
+    var items = [];
+    (run.ms || []).forEach(function (m) { items.push({ y: m.y, mon: 0, big: true, a: m.t, b: "" }); });
+    var picks = (run.pickLog || []).slice();
+    var room = Math.max(0, 13 - items.length);
+    if (picks.length > room) { var step = picks.length / room, sel = []; for (var i = 0; i < room; i++) sel.push(picks[Math.floor(i * step)]); picks = sel; }
+    picks.forEach(function (p) { items.push({ y: p.y, mon: p.mon || 0, big: false, a: p.title || "", b: p.t }); });
+    items.sort(function (a, b) { return a.y - b.y || a.mon - b.mon || (b.big ? 1 : 0) - (a.big ? 1 : 0); });
+    items = items.slice(0, 14);
+    var y = 360, x0 = 120, rowH = Math.min(68, Math.floor(860 / Math.max(1, items.length)));
+    c.lineWidth = 6; c.strokeStyle = "#17191b"; c.beginPath(); c.moveTo(x0, y - 20); c.lineTo(x0, y + rowH * (items.length - 1) + 10); c.stroke();
+    items.forEach(function (it, i) {
+      var yy = y + i * rowH;
+      c.beginPath(); c.arc(x0, yy - 10, it.big ? 16 : 10, 0, Math.PI * 2); c.fillStyle = it.big ? "#ffcc00" : "#ffffff"; c.fill(); c.lineWidth = 4; c.strokeStyle = "#17191b"; c.stroke();
+      var when = life ? String(2026 + it.y) : (it.mon ? it.mon + " 月" : "");
+      k.txt(when, x0 - 30, yy, 22, 700, "#5b6066", "right");
+      if (it.big) k.txt(k.fit(it.a, W - x0 - 120, 34, 800), x0 + 40, yy, 34, 800, "#17191b");
+      else k.txt(k.fit(it.a + "：" + it.b, W - x0 - 120, 28, 400), x0 + 40, yy, 28, 400, "#17191b");
+    });
+    if (!items.length) k.txt("这一局还没来得及发生大事。", 72, 400, 32, 400, "#5b6066");
+    return k.cv.toDataURL("image/png");
+  }
+  function allCards() {
+    if (!run.cards) { try { run.cards = [run.cardData, cardCompare(), cardCurves(), cardMoments()]; } catch (e) { run.cards = [run.cardData]; } }
+    return run.cards;
+  }
+  async function tempPath(t, data) {
+    if (typeof t.writeTempFile === "function") { var r = await t.writeTempFile({ data: data }); if (r && r.filePath) return r.filePath; }
+    return data;
+  }
   async function saveCard() {
     var t = await tool(9420, ["saveImageToPhotosAlbum"]); if (!t) return;
     try {
-      var path = run.cardData;
-      if (typeof t.writeTempFile === "function") { var r = await t.writeTempFile({ data: run.cardData }); if (r && r.filePath) path = r.filePath; }
-      await t.saveImageToPhotosAlbum({ filePath: path });
-      toast("已保存到相册");
+      var cards = allCards();
+      for (var i = 0; i < cards.length; i++) await t.saveImageToPhotosAlbum({ filePath: await tempPath(t, cards[i]) });
+      toast("已保存 " + cards.length + " 张卡片到相册");
     } catch (e) { toast("没保存成功，可以直接截图"); }
   }
   async function postCard() {
     var t = await tool(9430, ["postNote"]); if (!t) return;
     try {
-      var path = run.cardData;
-      if (typeof t.writeTempFile === "function") { var r = await t.writeTempFile({ data: run.cardData }); if (r && r.filePath) path = r.filePath; }
+      var cards = allCards(), imgs = [];
+      for (var i = 0; i < cards.length; i++) imgs.push({ url: await tempPath(t, cards[i]) });
       var modeName = run.mode === "life" ? "德漂人生" : "落地第一年";
       await t.postNote({
         title: ("我在德国活成了「" + run.ended.name + "」").slice(0, 20),
         content: NAME + " · " + modeName + "，我的结局是「" + run.ended.name + "」。\n" + run.role.name + " · " + run.city.k + " · 踩坑 " + run.pits + " 次\n挑战码 " + run.code + "（选" + modeName + "），输入就是同一个开局，来比比谁活得更好！\n#" + NAME.replace(/\s/g, "") + " #德国生活",
         pageType: "photo_publish",
-        mediaInfo: { image_resources: [{ url: path }] }
+        mediaInfo: { image_resources: imgs }
       });
     } catch (e) { toast("没打开发布页，可以先保存图片再发"); }
   }
