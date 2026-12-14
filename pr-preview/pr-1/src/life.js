@@ -640,6 +640,7 @@ LIFE.choices = LIFE.choices.concat([
     tip: { k: "假期托管", t: "德国暑假一般 6 周，各州时间错开。城市、教会和 Verein 会办假期活动和托管（Ferienbetreuung、Ferienprogramm），名额常常几个月前就抢光。" } }
 ]);
 LIFE.autos = LIFE.autos.concat([
+  { id: "redCircle", once: 1, ic: "📕", g: "people", cond: function (S) { return S.kids.length > 0 && kidIn(S, 0, 6); }, t: "游乐场认识的家长加了你小红书，把你拉进了「德国带娃」小红圈。Kita 排队、儿科、周末去哪，群里总有人刚经历过。", fx: { n: 6, h: 4 } },
   { id: "seepferd", once: 1, ic: "🏊", g: "life", cond: function (S) { return kidIn(S, 5, 7); }, t: "排了半年的游泳课，孩子终于拿到了 Seepferdchen 小海马徽章，缝在了泳衣上。", fx: { h: 6, m: -150 },
     tip: { k: "学游泳", t: "Seepferdchen 是孩子的第一个游泳徽章。游泳课常常要排很久，最好提前报名。" } },
   { id: "playFriends", ic: "🛝", g: "people", cond: function (S) { return kidIn(S, 1, 6); }, w: 2, t: "在游乐场认识的家长拉了一个群，周末约好一起去公园。", fx: { n: 4, h: 2 } },
