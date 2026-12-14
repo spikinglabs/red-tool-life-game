@@ -11,8 +11,7 @@ LIFE.start = {
   fam: { m: 9000, age: 30, st: "dep", job: 0, home: "rent", partner: true, kids: [], par: 58 },
   kid: { m: 15000, age: 32, st: "work", job: 3, home: "rent", partner: true, kids: [2], par: 60 }
 };
-/* Savings per year by job level (after rent and living costs). */
-LIFE.pay = [0, 2000, 6000, 9000, 13000, 18000];
+/* Money per year comes from money.js (gross pay, tax, social insurance, rent, living costs, children). */
 LIFE.jobName = ["还没上班", "学生工", "初级岗", "骨干", "资深", "带团队"];
 LIFE.stName = { stu: "学生居留", seek: "找工作居留", work: "工作居留", dep: "家属居留", pr: "永居", cit: "德国国籍" };
 
@@ -125,13 +124,17 @@ LIFE.choices = [
     ],
     tip: { k: "搬家", t: "搬到新地址后 14 天内要重新登记（Ummeldung）。租房退租一般提前三个月书面通知。" } },
 
-  { id: "buy", ic: "🏡", g: "money", cond: function (S) { return S.home !== "own" && S.y >= 4 && S.s.m >= 35000 && !S.f.buyAsked; }, force: true,
+  { id: "buy", ic: "🏡", g: "money", cond: function (S) { var p = MONEY.buy(S, 0); return S.home !== "own" && S.y >= 4 && S.job >= 2 && S.s.m - 10000 >= p.costs + p.price * 0.1 && !S.f.buyAsked; }, force: true,
     title: "买房还是继续租", text: "房贷利率又变了。同事刚买了房，天天在群里晒装修。",
     opts: [
-      { t: "买，扎根", fx: { m: -30000, h: 6 }, set: ["buyAsked"], r: "签字那天，公证员念了一个小时合同。", fn: function (S) { S.home = "own"; S.buyY = S.y; } },
+      { t: "买，扎根", set: ["buyAsked"],
+        fx: function (S) { var p = MONEY.buy(S, 0); S.down = Math.min(S.s.m - 10000, Math.round(p.price * 0.2 + p.costs)); return { m: -S.down, h: 6 }; },
+        fn: function (S) {
+          var b = MONEY.buy(S, S.down); S.home = "own"; S.buyY = S.y; S.loan = b.loan; S.loan0 = b.loan;
+          return "房价 " + Math.round(b.price / 1000) + " 千欧，税费和公证 " + Math.round(b.costs / 1000) + " 千欧，贷款 " + Math.round(b.loan / 1000) + " 千欧。签字那天，公证员念了一个小时合同。"; } },
       { t: "继续租，灵活点", fx: { h: 2 }, set: ["buyAsked"], r: "钱放着，想走随时能走。" }
     ],
-    tip: { k: "买房", t: "买房除了房价，还有购房税（各州 3.5% 到 6.5%）、公证和登记约 2%，有中介还要佣金。签约前要找公证员（Notar）。" } },
+    tip: { k: "买房", t: "买房除了房价，还有购房税（各州 3.5% 到 6.5%）、公证和登记约 2%，有中介还要佣金。银行通常希望这些附加费用加上至少一成房价用自己的钱付。签约前要找公证员（Notar）。" } },
 
   { id: "zh", ic: "🀄", g: "people", cond: function (S) { return kidAt(S, 5) && !S.f.zhAsked; }, force: true,
     title: "周末中文学校", text: "孩子在 Kita 只说德语了。周六上午的中文学校，要不要去？",
@@ -245,10 +248,10 @@ LIFE.autos = [
   { id: "deDrift", ic: "🗣️", g: "people", cond: function (S) { return S.y >= 2; }, w: 1, t: "天天泡在德语环境里，你的德语自己长了一点。", fx: { d: 3 } },
   { id: "werk", ic: "🧑‍💻", g: "money", cond: function (S) { return S.st === "stu" && S.job === 0 && S.y >= 0; }, once: 1, t: "你找到一份学生工，每周 20 小时，不多不少。", fx: { n: 4 }, fn: function (S) { S.job = 1; },
     tip: { k: "学生打工", t: "学期中每周不超过 20 小时才能保留学生医保优惠。非欧盟学生每年可以打工 140 个全天或 280 个半天。" } },
-  { id: "tax1", once: 1, ic: "🧾", g: "money", cond: function (S) { return S.job >= 2; }, t: "同事拉着你第一次报税，退回来 700 欧。你决定每年都报。", fx: { m: 700 }, set: ["taxHabit"],
+  { id: "tax1", once: 1, ic: "🧾", g: "money", cond: function (S) { return S.job >= 2; }, t: "同事拉着你第一次报税。路费、电脑和网费都能抵，明年会退一笔回来。你决定每年都报。", fx: { h: 2 }, set: ["taxHabit"],
     tip: { k: "报税", t: "上班族不是必须报税的也可以自愿报，最多追溯 4 年，很多人能退回一部分钱。" } },
-  { id: "tax", ic: "🧾", g: "money", cond: function (S) { return S.f.taxHabit; }, w: 2, t: "今年的退税到账了。", fx: { m: 600 } },
-  { id: "raise", ic: "📈", g: "money", cond: function (S) { return S.job >= 2; }, w: 2, t: "年度谈话，工资涨了 3%。", fx: { m: 800, h: 2 } },
+  { id: "tax", ic: "🧾", g: "money", cond: function (S) { return S.f.taxHabit; }, w: 2, t: "报税季到了。ELSTER 一晚上就填完了，你现在熟门熟路。", fx: { h: 1 } },
+  { id: "raise", ic: "📈", g: "money", cond: function (S) { return S.job >= 2; }, w: 2, t: "年度谈话，工资涨了 3%。", fx: { h: 2 }, fn: function (S) { S.raise = (S.raise || 0) + 0.03; } },
   { id: "promote", ic: "🏅", g: "people", cond: function (S) { return S.job >= 1 && S.job < 4 && S.worked >= 2; }, w: 3, chance: function (S) { return 0.12 + S.s.d / 400 + S.s.n / 500 + (S.promo || 0); },
     t: function (S) { return "你升职了：" + LIFE.jobName[S.job + 1] + "。"; }, fx: { h: 8, n: 4 }, fn: function (S) { S.job++; S.promo = 0; } },
   { id: "phdDone", ic: "🎓", g: "people", cond: function (S) { return S.f.phd && S.y >= S.phdEnd; }, once: 1, t: "博士答辩通过，戴上了同事们手工做的博士帽。", fx: { h: 12, n: 6 }, fn: function (S) { S.f.phd = false; S.job = 3; S.worked = 2; } },
@@ -268,8 +271,8 @@ LIFE.autos = [
     tip: { k: "养老信", t: "交过 5 年养老保险、年满 27 岁后，每年会收到一封 Renteninformation，写着预计能领多少。" } },
   { id: "tuv", ic: "🔧", g: "life", cond: function (S) { return S.f.car; }, w: 1, t: "车要做 TÜV 了。修了刹车片，总算过了。", fx: { m: -350 },
     tip: { k: "TÜV", t: "私家车一般每两年做一次 Hauptuntersuchung（常说 TÜV），新车第一次是三年。" } },
-  { id: "mortgage", ic: "🏦", g: "money", cond: function (S) { return S.home === "own"; }, w: 2, t: "又是一年的房贷。看着剩下的数字，你算了算还要还几年。", fx: { m: -2500, h: 1 } },
-  { id: "zins", once: 1, ic: "📊", g: "money", cond: function (S) { return S.home === "own" && S.y - S.buyY >= 10; }, t: "房贷的固定利率期满了，新利率比十年前高。你又去跟银行谈了一次。", fx: { m: -3000, h: -4 },
+  { id: "mortgage", ic: "🏦", g: "money", cond: function (S) { return S.home === "own"; }, w: 2, t: function (S) { return S.loan > 0 ? "看着房贷还剩 " + Math.round(S.loan / 1000) + " 千欧，你算了算还要还几年。" : "房贷还清了！你把银行的最后一封信贴在了冰箱上。"; }, fx: { h: 1 } },
+  { id: "zins", once: 1, ic: "📊", g: "money", cond: function (S) { return S.home === "own" && S.y - S.buyY >= 10; }, t: "房贷的固定利率期满了，新利率比十年前高。每月还款多了一截。", fx: { h: -4 }, fn: function (S) { S.loan0 = Math.round(S.loan0 * 1.1); },
     tip: { k: "房贷利率", t: "德国房贷常见 10 年或 15 年固定利率，期满前就可以和银行谈续约（Anschlussfinanzierung）。" } },
   { id: "houseWork", ic: "🛠️", g: "life", cond: function (S) { return S.home === "own"; }, w: 1, t: "暖气坏了。房东变成了你自己。", fx: { m: -1800, h: -2 } },
   { id: "wedding", once: 1, ic: "💍", g: "people", cond: function (S) { return S.partner && S.partnerY !== undefined && S.y - S.partnerY >= 2; }, t: "你们去 Standesamt 登记了。仪式很短，饭吃得很长。", fx: { h: 10, n: 6, m: -3000 },
@@ -392,8 +395,8 @@ LIFE.choices = LIFE.choices.concat([
   { id: "headhunt", ic: "📞", g: "money", cond: function (S) { return S.job >= 3 && S.worked >= 2; }, every: 5, chance: 0.4,
     title: "猎头打来电话", text: "另一个城市的公司，工资高 20%，要尽快答复。",
     opts: [
-      { t: "跳！", fx: { m: 3000, n: -6, h: -3 }, r: "新公司，新同事，又是一次搬家。", fn: function (S) { S.worked = 0; S.promo = (S.promo || 0) + 0.05; } },
-      { t: "拿 offer 跟老板谈涨薪", need: function (S) { return S.s.d >= 40 || S.s.n >= 50; }, fx: { m: 1500, h: 2 }, r: "老板沉默了五秒，然后说「我们看看」。下个月工资涨了。" },
+      { t: "跳！", fx: { n: -6, h: -3, m: -1500 }, r: "新公司，新同事，又是一次搬家。工资涨了 15%。", fn: function (S) { S.worked = 0; S.raise = (S.raise || 0) + 0.15; } },
+      { t: "拿 offer 跟老板谈涨薪", need: function (S) { return S.s.d >= 40 || S.s.n >= 50; }, fx: { h: 2 }, r: "老板沉默了五秒，然后说「我们看看」。下个月工资涨了 6%。", fn: function (S) { S.raise = (S.raise || 0) + 0.06; } },
       { t: "留下，现在挺好", fx: { h: 4 }, r: "你挂了电话，去茶水间泡了杯茶。" }
     ] },
 
@@ -452,8 +455,8 @@ LIFE.choices = LIFE.choices.concat([
   { id: "kirche", ic: "⛪", g: "money", cond: function (S) { return S.job >= 2 && S.y >= 1; }, chance: 0.4,
     title: "工资单上多了一项", text: "仔细看工资单，有一项 Kirchensteuer。原来登记住址时，宗教那一栏填错了。",
     opts: [
-      { t: "去改登记", fx: { m: 600, h: -2 }, r: "跑了一趟户籍处，从下个月起这一项没了。" },
-      { t: "不管了", fx: { m: -400 }, r: "每个月少一点，一年下来也不少。" }
+      { t: "去改登记", fx: { m: -30, h: -2 }, r: "跑了一趟户籍处，从下个月起这一项没了。" },
+      { t: "不管了", fx: {}, set: ["church"], r: "从此每年多交所得税的 9%。年终结算里会多一行。" }
     ],
     tip: { k: "教会税", t: "登记为教会成员的人要交教会税，是所得税的 8%（巴伐利亚、巴符）或 9%（其他州）。退出要去户籍处或地方法院办理。" } },
 
@@ -593,4 +596,57 @@ LIFE.autos = LIFE.autos.concat([
   { id: "klein", once: 1, ic: "🌻", g: "life", cond: function (S) { return S.y >= 8 && S.home !== "own"; }, t: "你排了五年的 Kleingarten 终于轮到了。周末种菜，平日浇水。", fx: { h: 8, b: 4, m: -400, n: 3 } },
   { id: "volunteerLater", ic: "🤝", g: "people", cond: function (S) { return S.f.volunteer; }, w: 2, t: "你陪过的那家人发来消息：他们的孩子也上学了。", fx: { h: 6, n: 3 } },
   { id: "promoRumor", ic: "☕", g: "people", cond: function (S) { return S.job >= 2 && S.s.n >= 50; }, w: 1, t: "茶水间的消息比内部邮件早一周。你提前知道了部门重组的事。", fx: { n: 2, h: 1 } }
+]);
+
+/* ---------- weekends with kids (v5). Places are real ones listed on Allo Outings (Dec 2026). ---------- */
+LIFE.kidSpots = {
+  "科隆": "去了巧克力博物馆，出来时孩子满脸都是巧克力",
+  "柏林": "去了 Tierpark，看完大象又看了长颈鹿",
+  "慕尼黑": "去了 Hellabrunn 动物园，孩子在火烈鸟前面站了半小时",
+  "汉堡": "去了免费的动物学博物馆，孩子对着一屋子动物标本问了一百个问题",
+  "斯图加特": "去了 Wilhelma，孩子最喜欢狐獴",
+  "杜塞尔多夫": "去了莱茵河边的游乐场，孩子玩沙玩到天黑",
+  "波恩": "沿着莱茵河骑车，孩子坐在后座数船",
+  "埃森": "去了 Grugapark，看动物、玩水、吃冰淇淋，一天就过去了",
+  "伍珀塔尔": "坐了一趟悬挂火车，孩子说比过山车还酷"
+};
+LIFE.choices = LIFE.choices.concat([
+  { id: "weekend", ic: "🛝", g: "people", cond: function (S) { return kidIn(S, 2, 12); }, every: 2, chance: 0.7,
+    title: "周末带娃去哪放电", text: "周六早上七点，孩子已经穿好鞋站在门口了。",
+    opts: [
+      { t: "附近的游乐场，免费", fx: { h: 3, b: 3, n: 2 }, r: "沙坑、秋千、滑梯轮了三遍。你和旁边的家长聊成了朋友。" },
+      { t: "城里最有名的那个地方", fx: { m: -45, h: 6 }, r: "", fn: function (S) { return (LIFE.kidSpots[S.city.k] || "去了城里的动物园，孩子回家画了一晚上长颈鹿") + "。"; } },
+      { t: "去郊外的农场", fx: { m: -20, h: 5, b: 2 }, r: "摸了小羊，在农场小店买了鸡蛋，回来的路上孩子在车里睡着了。" },
+      { t: "在家休息一天", fx: { h: -2, b: 2 }, r: "孩子把沙发垫搭成了城堡，你在城堡里睡了个午觉。" }
+    ],
+    tip: { k: "带娃去处", t: "很多城市的游乐场、公园和图书馆活动都免费。想找附近的游乐场、农场、室内乐园和这周末的亲子活动，可以在小红书搜「小鹿出游」。" } },
+
+  { id: "rainy", ic: "🌧️", g: "people", cond: function (S) { return kidIn(S, 1, 9); }, every: 3, chance: 0.6,
+    title: "又下雨了", text: "连下三天雨，孩子在家里跑圈，你听见楼下邻居的叹气声。",
+    opts: [
+      { t: "去图书馆看绘本影院", fx: { d: 2, h: 4 }, r: "Bilderbuchkino 把绘本投在大屏幕上讲。孩子学会了三个新词，你也是。" },
+      { t: "去室内游乐场蹦床", fx: { m: -35, h: 3, b: 2 }, r: "孩子蹦了两个小时，回家倒头就睡。" },
+      { t: "穿上雨裤去踩水坑", fx: { h: 5, b: 3, m: -30 }, r: "德国人说：没有坏天气，只有不合适的衣服。你们俩都成了泥人。" }
+    ],
+    tip: { k: "图书馆", t: "很多城市图书馆有免费的讲故事、绘本影院（Bilderbuchkino）和作业辅导，儿童借书证常常免费或很便宜。" } },
+
+  { id: "ferien", ic: "🏕️", g: "people", cond: function (S) { return kidIn(S, 6, 13); }, every: 3, chance: 0.6,
+    title: "暑假六周怎么办", text: "学校放六周，你们的年假加起来也不够。",
+    opts: [
+      { t: "报城市的假期营", fx: { m: -400, h: 3, n: 3 }, r: "孩子学会了搭帐篷和划独木舟，晒得黝黑。" },
+      { t: "两个人轮流请假", need: function (S) { return S.partner; }, fx: { h: -2, b: -1 }, r: "整个夏天你们像接力赛一样交接孩子。" },
+      { t: "全家回国过暑假", fx: { m: -4500, h: 8 }, r: "孩子在外婆家吃胖了，中文也变好了。" }
+    ],
+    tip: { k: "假期托管", t: "德国暑假一般 6 周，各州时间错开。城市、教会和 Verein 会办假期活动和托管（Ferienbetreuung、Ferienprogramm），名额常常几个月前就抢光。" } }
+]);
+LIFE.autos = LIFE.autos.concat([
+  { id: "seepferd", once: 1, ic: "🏊", g: "life", cond: function (S) { return kidIn(S, 5, 7); }, t: "排了半年的游泳课，孩子终于拿到了 Seepferdchen 小海马徽章，缝在了泳衣上。", fx: { h: 6, m: -150 },
+    tip: { k: "学游泳", t: "Seepferdchen 是孩子的第一个游泳徽章。游泳课常常要排很久，最好提前报名。" } },
+  { id: "playFriends", ic: "🛝", g: "people", cond: function (S) { return kidIn(S, 1, 6); }, w: 2, t: "在游乐场认识的家长拉了一个群，周末约好一起去公园。", fx: { n: 4, h: 2 } },
+  { id: "wasser", ic: "💦", g: "life", cond: function (S) { return kidIn(S, 2, 8); }, w: 1, t: "夏天最热的那天，你们在免费的戏水游乐场待了一下午。", fx: { h: 3, b: 2 } },
+  { id: "strawberry", ic: "🍓", g: "life", cond: function (S) { return kidIn(S, 2, 10); }, w: 1, t: "去田里自己摘草莓。孩子摘一颗吃一颗，最后按重量付钱时你笑了。", fx: { h: 4, m: -18 } },
+  { id: "karussell", ic: "🎠", g: "people", cond: function (S) { return kidIn(S, 2, 9); }, w: 1, t: "圣诞市场上，孩子坐了五圈旋转木马，你喝了一杯儿童热饮。", fx: { h: 3, m: -20 } },
+  { id: "rodeln", ic: "🛷", g: "life", cond: function (S) { return kidIn(S, 3, 12); }, w: 1, t: "终于下了一场像样的雪。你们拖着雪橇去了公园的小山坡。", fx: { h: 5, b: 2 } },
+  { id: "zooCard", once: 1, ic: "🦒", g: "money", cond: function (S) { return kidIn(S, 2, 10); }, t: "你算了算，买了一张动物园家庭年卡。去三次就回本。", fx: { m: -180, h: 3 } },
+  { id: "zooAgain", ic: "🦒", g: "life", cond: function (S) { return S.used && S.used.a_zooCard && kidIn(S, 2, 12); }, w: 2, t: "年卡又用了一次。孩子已经能说出每只动物的名字了。", fx: { h: 3, d: 1 } }
 ]);

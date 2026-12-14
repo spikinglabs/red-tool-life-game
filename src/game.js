@@ -129,7 +129,8 @@
     run = {
       mode: mode, code: code, rng: rng, role: role, city: city, trait: trait, name: name, friend: friend, perks: perks,
       legacy: legacy, s: s, start: copy(s), f: {}, used: {}, usedMoments: {}, month: 1, queue: [],
-      pits: 0, tips: [], monthMood: [], monthStart: copy(s), laoganma: false, ended: null, ms: [], decisions: 0
+      pits: 0, tips: [], monthMood: [], monthStart: copy(s), laoganma: false, ended: null, ms: [], decisions: 0,
+      raise: 0, loan: 0, loan0: 0, refund: 0, tot: { gross: 0, tax: 0, sv: 0, housing: 0, living: 0, kids: 0, save: 0 }
     };
     if (mode === "life") {
       var st = L.start[role.id];
@@ -464,16 +465,31 @@
     done(c, null);
   }
   function monthEnd() {
-    var pay = run.role.pay + run.city.rent;
+    var hh = yearHousehold(), r = MONEY.year(hh), mo = function (v) { return Math.round(v / 12); };
+    var pay = mo(r.save);
     var fx = { m: pay, h: has(run.perks, "cooker") ? 0 : -3 };
+    var bits = [];
+    if (r.gross) bits.push("税前 " + euro(mo(r.gross)) + "，税和社保 -" + euro(mo(r.sv + r.tax + r.soli + r.church)).slice(1));
+    if (r.support) bits.push((hh.st === "stu" ? "冻结账户和 Minijob " : "") + "+" + euro(mo(r.support)).slice(0));
+    bits.push(r.housingKind + " -" + euro(mo(r.housing)).slice(0));
+    bits.push("生活 -" + euro(mo(r.living)));
+    if (r.kids) bits.push("孩子 -" + euro(mo(r.kids - r.kindergeld)) + "（已扣 Kindergeld）");
+    var payText = bits.join("，") + "，" + (pay >= 0 ? "存下 " + euro(pay) : "倒贴 " + euro(-pay));
     var res = applyFx(fx);
     var ms = run.monthStart;
     var mood = (run.s.h - ms.h) + (run.s.b - ms.b) / 2 + (run.s.d - ms.d) / 2 + (run.s.n - ms.n) / 2 + (run.s.m - ms.m) / 200;
     run.monthMood.push(mood);
-    addLine({ ic: mood >= 0 ? "✅" : "🌧️", g: "money", title: run.month + " 月结算 · " + (mood >= 0 ? "稳住了" : "有点难"), t: run.role.payText + (has(run.perks, "cooker") ? "，电饭煲的米饭香抵掉了想家。" : "，想家心态 -3。"), fx: res.fx });
+    addLine({ ic: mood >= 0 ? "✅" : "🌧️", g: "money", title: run.month + " 月结算 · " + (mood >= 0 ? "稳住了" : "有点难"), t: payText + (has(run.perks, "cooker") ? "，电饭煲的米饭香抵掉了想家。" : "，想家心态 -3。"), fx: res.fx });
     run.month++;
     run.monthStart = copy(run.s);
     if (run.month > 12 && !checkFail()) { run.ended = "pending"; setTimeout(ending, 600); }
+  }
+
+  /* Year mode uses the life-mode start of the role as its household. */
+  function yearHousehold() {
+    var st = L.start[run.role.id], o = { mode: "year", role: run.role, city: run.city, f: run.f, y: 0, raise: 0 };
+    for (var k in st) o[k] = st[k];
+    return o;
   }
 
   /* life mode */
@@ -505,7 +521,7 @@
     var c = run.curC, o = c.opts[i];
     closeSheet();
     run.used["c_" + c.id] = run.y + 1;
-    var res = applyFx(o.fx || {});
+    var res = applyFx((typeof o.fx === "function" ? o.fx(run) : o.fx) || {});
     (o.set || []).forEach(function (f) { run.f[f] = true; });
     var t = o.r;
     if (o.fn) { var r2 = o.fn(run, run.rng); if (typeof r2 === "string") t = r2; }
@@ -520,16 +536,19 @@
     resume();
   }
   function yearEnd() {
-    var pay = L.pay[run.job] || 0;
-    if (run.partner) pay += (run.role.id === "fam" || run.role.id === "kid") ? 4000 : 2500;
-    /* Destatis EVS 2018: couples spend 679 € a month on a child under 6, 786 € at 6-11, 953 € at 12-17;
-       a second child costs about two thirds of the first. Minus Kindergeld 259 € (2026). */
-    var kidCost = 0;
-    run.kids.filter(function (k) { return k >= 0 && k < 19; }).forEach(function (k, i) {
-      var month = (k < 6 ? 679 : k < 12 ? 786 : 953) * (i === 0 ? 1 : 0.67) - 259;
-      kidCost += Math.round(month * 12 / 100) * 100;
-    });
-    var fx = { m: pay - kidCost + run.city.rent * 3 };
+    var r = MONEY.year(run);
+    var refundNow = run.refund || 0;
+    run.refund = r.refundNext;
+    if (run.home === "own" && run.loan > 0) {
+      var interest = Math.round(run.loan * MONEY.loanRate);
+      run.loan = Math.max(0, run.loan + interest - r.loanYear);
+      r.interest = interest;
+    }
+    var T = run.tot;
+    T.gross += r.gross; T.tax += r.tax + r.soli + r.church; T.sv += r.sv; T.housing += r.housing; T.living += r.living; T.kids += r.kids - r.kindergeld;
+    var pay = r.save + refundNow;
+    T.save += pay;
+    var fx = { m: pay };
     var hh = -4;
     if (run.partner) hh += 2;
     if (run.s.n >= 50) hh += 2;
@@ -541,7 +560,7 @@
     var res = applyFx(fx);
     var mood = (run.s.h - run.yearStart.h) + (run.s.b - run.yearStart.b) / 2 + (run.s.d - run.yearStart.d) / 2 + (run.s.n - run.yearStart.n) / 2 + (run.s.m - run.yearStart.m) / 2000;
     run.yearMood.push(mood);
-    addLine({ ic: "📒", g: "money", title: (2026 + run.y) + " 年终", t: LIFE_YEAR_TEXT(pay, kidCost), fx: res.fx });
+    addLine({ ic: "📒", g: "money", title: (2026 + run.y) + " 年终", t: LIFE_YEAR_TEXT(r, refundNow, pay), fx: res.fx });
     run.y++; run.age++; run.par++;
     run.kids = run.kids.map(function (k) { return k + 1; });
     if (run.st === "work" || run.job >= 2) run.worked = (run.worked || 0) + 1;
@@ -552,10 +571,26 @@
       run.ended = "pending"; setTimeout(ending, 600);
     }
   }
-  function LIFE_YEAR_TEXT(pay, kidCost) {
-    var bits = [(run.partner ? "两个人" : L.jobName[run.job]) + "，这一年" + (pay > 0 ? "存下 " + euro(pay) : "勉强收支平衡")];
-    if (kidCost) bits.push("孩子开销 " + euro(kidCost) + "（已扣掉 Kindergeld）");
-    return bits.join("，") + "。";
+  function moneySummary() {
+    var T = run.tot; if (!T || !T.gross) return "";
+    var rows = [["税前收入", T.gross], ["所得税", -T.tax], ["社保", -T.sv], ["住房", -T.housing], ["生活", -T.living], ["孩子（扣掉 Kindergeld）", -T.kids]];
+    return '<div class="money card"><h3>这些年的钱</h3>' + rows.filter(function (x) { return x[1]; }).map(function (x) {
+      return "<p><span>" + x[0] + "</span><b class=\"" + (x[1] < 0 ? "down" : "up") + "\">" + euro(x[1]) + "</b></p>";
+    }).join("") + '<p class="hint">按 2026 年的税率、社保和物价算，不算通胀。</p></div>';
+  }
+  function LIFE_YEAR_TEXT(r, refundNow, pay) {
+    var b = [];
+    if (r.gross) {
+      b.push("税前 " + euro(r.gross) + (r.g2 ? "（你 " + euro(r.g1) + " + TA " + euro(r.g2) + "）" : ""));
+      b.push("社保 -" + euro(r.sv));
+      b.push("所得税" + (r.soli ? "和团结税" : "") + (r.church ? "和教会税" : "") + " -" + euro(r.tax + r.soli + r.church) + (r.married ? "（夫妻合并报税）" : ""));
+    }
+    if (r.support) b.push((run.y === 0 ? "冻结账户" : "家里支持") + " +" + euro(r.support));
+    if (refundNow) b.push("去年报税退回 +" + euro(refundNow));
+    b.push(r.housingKind + " -" + euro(r.housing) + (r.interest ? "（其中利息 " + euro(r.interest) + "，还欠 " + euro(run.loan) + "）" : ""));
+    b.push("生活 -" + euro(r.living));
+    if (r.kids) b.push("孩子 -" + euro(r.kids) + "，Kindergeld +" + euro(r.kindergeld));
+    return b.join("；") + "。" + (pay >= 0 ? "这一年存下 " + euro(pay) + "。" : "这一年倒贴 " + euro(-pay) + "。");
   }
 
   function openSheet(g, ic, title, text, opts) {
@@ -714,6 +749,7 @@
     show(top('<span class="month">' + (run.mode === "life" ? "德漂人生" : "第一年") + " · " + run.code + "</span>") +
       '<main class="end">' +
       '<img class="endcard pop" alt="结局卡：' + esc(e.name) + '" src="' + img + '">' +
+      (run.mode === "life" ? moneySummary() : "") +
       '<div class="end-btns">' +
       '<button class="btn big" data-act="save" hidden>保存结局卡到相册</button>' +
       '<button class="btn big alt" data-act="post" hidden>发笔记晒结局</button>' +

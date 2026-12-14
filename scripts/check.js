@@ -3,7 +3,7 @@
 const fs = require("fs"), vm = require("vm"), path = require("path");
 const root = path.join(__dirname, "..");
 const ctx = {}; vm.createContext(ctx);
-for (const f of ["data.js", "life.js", "fp.js"]) vm.runInContext(fs.readFileSync(path.join(root, "src", f), "utf8"), ctx);
+for (const f of ["data.js", "life.js", "de-money-2026.js", "money.js", "fp.js"]) vm.runInContext(fs.readFileSync(path.join(root, "src", f), "utf8"), ctx);
 vm.runInContext("this.G = GAME; this.L = LIFE; this.FP = CONTENT_FP;", ctx);
 const admin = fs.readFileSync(path.join(root, "admin", "index.html"), "utf8");
 const grab = (name) => { const m = admin.match(new RegExp("const " + name + " = (\\{[\\s\\S]*?\\});\\n")); return m ? vm.runInNewContext("(" + m[1] + ")") : {}; };

@@ -1,0 +1,20 @@
+// Run: node test/de-money-2026.test.js. Checks the reusable tax module against fixed points of the 2026 law.
+const D = require("../src/de-money-2026.js");
+const assert = require("assert");
+assert.strictEqual(D.est(12348), 0, "Grundfreibetrag");
+assert.strictEqual(D.est(17799), 1034, "end of zone 1 joins zone 2 (1034.87)");
+assert.strictEqual(D.est(17800), 1035);
+assert.strictEqual(D.est(69878), D.est(69879), "zone 2 joins the 42 % zone");
+assert.strictEqual(D.est(100000), Math.floor(0.42 * 100000 - 11135.63));
+assert.strictEqual(D.est(300000), Math.floor(0.45 * 300000 - 19470.38));
+assert.strictEqual(D.estJoint(80000), 2 * D.est(40000), "splitting");
+assert.strictEqual(D.soli(20350), 0, "Soli Freigrenze");
+assert.ok(D.soli(25000) < 0.055 * 25000, "Soli Milderungszone");
+assert.strictEqual(D.soli(100000), Math.round(0.055 * 100000));
+const sv = D.social(120000, { childless: true });
+assert.strictEqual(sv.rv, Math.round(101400 * 0.093), "pension ceiling");
+assert.strictEqual(sv.kv, Math.round(69750 * 0.0875), "health ceiling with average Zusatzbeitrag");
+assert.strictEqual(D.social(15000, { werkstudent: true }).sum, Math.round(15000 * 0.093), "Werkstudent pays pension only");
+const n = D.net(48000, { childless: true });
+assert.ok(n.net > 30000 && n.net < 32500, "48k single net about 31k, got " + n.net);
+console.log("de-money-2026: all checks passed. 48k single net", n.net);
