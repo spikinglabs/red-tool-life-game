@@ -4,9 +4,9 @@
    Keep humour self-deprecating: never at the expense of Germans, women or any group. */
 var GAME = {};
 /* The game's name lives here only. titleA is highlighted in gold on the start screen. */
-GAME.title = "Termin 人生";
-GAME.titleA = "Termin";
-GAME.titleB = " 人生";
+GAME.title = "来都来了，德国";
+GAME.titleA = "来都来了";
+GAME.titleB = "，德国";
 
 GAME.roles = [
   { id: "stu", name: "留学生", icon: "🎓", line: "带着两个大箱子和一张录取通知书落地。",
