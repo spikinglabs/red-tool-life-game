@@ -239,3 +239,15 @@ mark { background: var(--gold); color: #17191b; padding: 0 .12em; border-radius:
 .myname input:focus { outline: none; background: #ffffff; }
 .hint { font-size: 12px; color: #6b6b6b; margin: 6px 0 0; }
 .fpv { margin: 6px 0 0; text-align: right; color: var(--ink-soft); font-size: 11px; font-family: monospace; }
+.st[data-act] { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.st[data-act]:active { transform: translateY(1px); }
+.chart { width: 100%; height: auto; display: block; margin: 6px 0 2px; background: #fff; border-radius: 10px; }
+.chart-sum { font-size: 12px; color: #5b6066; margin: 4px 0 12px; line-height: 1.5; }
+.chart-tabs { display: grid; grid-template-columns: repeat(5, 1fr); grid-gap: 6px; margin-bottom: 4px; }
+.chart-tabs button { font: 700 13px/1 inherit; font-family: inherit; padding: 8px 0; border-radius: 10px; border: 2px solid var(--c); background: #fff; color: var(--c); }
+.chart-tabs button.on { background: var(--c); color: #fff; }
+.st[data-act] b::after { content: " ›"; opacity: .6; }
+.line .when { display: block; font-size: 11px; font-weight: 700; letter-spacing: .02em; color: #6b6f74; margin-bottom: 1px; font-variant-numeric: tabular-nums; }
+.cards { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; margin: 0 -4px; padding: 0 4px 6px; }
+.cards .endcard { flex: 0 0 88%; width: 88%; margin-right: 10px; scroll-snap-align: start; }
+.cards-hint { text-align: center; margin: 0 0 8px; }
