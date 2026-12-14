@@ -464,6 +464,7 @@
     var g = G.groups[G.eventGroup[ev.id] || "life"];
     var opts = ev.choices.map(function (c, i) {
       if (c.need) for (var j = 0; j < c.need.length; j++) if (!run.f[c.need[j]]) return "";
+      if (c.who && c.who.indexOf(run.role.id) < 0) return "";
       return '<button class="choice" data-act="pick" data-i="' + i + '"><span>' + esc(fill(c.t)) + "</span>" + (c.mini ? '<em class="mini-tag">小游戏</em>' : "") + "<i>→</i></button>";
     }).join("");
     openSheet(g, G.eventIcon[ev.id], fill(ev.title), fill(ev.text), opts);
