@@ -153,7 +153,7 @@ LIFE.choices = [
     ],
     tip: { k: "分流", t: "大多数州小学四年级后分流（柏林、勃兰登堡是六年级），老师会给推荐，各州规则不同。以后也可以在不同学校之间转。" } },
 
-  { id: "parVisit", ic: "✈️", g: "people", cond: function (S) { return S.par >= 62 && !S.f.parVisitAsked && S.y >= 2; }, chance: 0.6,
+  { id: "parVisit", ic: "✈️", g: "people", cond: function (S) { return S.par >= 62 && S.par <= 80 && !S.f.parVisitAsked && S.y >= 2; }, chance: 0.6,
     title: "爸妈想来看看", text: "电话里，妈妈说想来德国住一阵，看看你平时怎么过的。",
     opts: [
       { t: "办探亲签证，接他们来", fx: { m: -3000, h: 10 }, set: ["parVisitAsked", "parCame"], r: "爸爸迷上了德国面包，妈妈迷上了跳蚤市场。" },
@@ -311,7 +311,7 @@ LIFE.autos = [
   { id: "depPr", once: 1, ic: "🪪", g: "amt", cond: function (S) { return S.st === "dep" && S.y >= 5; }, t: "住满五年，你也拿到了自己的永居。从此不再跟另一半的居留绑在一起。", fx: { h: 10 }, fn: function (S) { S.st = "pr"; } },
   { id: "back", once: 1, ic: "🪑", g: "life", cond: function (S) { return S.job >= 2 && S.y >= 3; }, t: "久坐三年，腰开始疼了。医生给你开了六次理疗。", fx: { b: -4, m: -60 },
     tip: { k: "理疗", t: "医生开的理疗（Physiotherapie）公立医保报销，自付约 10% 加每张处方 10 欧。" } },
-  { id: "pollen", once: 1, ic: "🌼", g: "life", cond: function (S) { return S.y >= 1; }, t: "来德国第二个春天，你突然开始花粉过敏，喷嚏打到同事都笑了。", fx: { b: -3, h: -2 } },
+  { id: "pollen", once: 1, ic: "🌼", g: "life", cond: function (S) { return S.y === 1; }, t: "来德国第二个春天，你突然开始花粉过敏，喷嚏打到同事都笑了。", fx: { b: -3, h: -2 } },
   { id: "run", ic: "🏃", g: "life", cond: function (S) { return S.s.b < 65; }, w: 2, t: "体检报告不太好看。你开始每周去森林里跑两次步。", fx: { b: 6, h: 2 } },
   { id: "teeth", ic: "🦷", g: "money", cond: function (S) { return S.y >= 1; }, w: 1, t: "一年一次洗牙，100 欧。牙医说你刷牙太用力了。", fx: { m: -100, b: 1 },
     tip: { k: "洗牙", t: "公立医保一般不包洗牙（Professionelle Zahnreinigung），不少保险会补贴一部分，可以问问自己的保险。每年看一次牙医记得盖章（Bonusheft）。" } },
@@ -815,7 +815,7 @@ LIFE.choices = LIFE.choices.concat([
       { t: "约个短一点的", fx: { n: 3, b: 2 }, r: "你们走了 6 公里，在山脚的啤酒花园待了一下午。" },
       { t: "周末只想躺着", fx: { h: 2 }, r: "你在床上看了一部电视剧。" }
     ] },
-  { id: "parentsMove", ic: "🧳", g: "people", cond: function (S) { return S.par >= 68 && S.st !== "seek" && !S.f.parCame; }, chance: 0.25,
+  { id: "parentsMove", ic: "🧳", g: "people", cond: function (S) { return S.par >= 68 && S.par <= 82 && S.st !== "seek" && !S.f.parCame; }, chance: 0.25,
     title: "要不要接爸妈来德国住？", text: "爸妈年纪大了。你想过接他们来，但语言、医保和签证都是难题。",
     opts: [
       { t: "先来住三个月试试", fx: { m: -3000, h: 6 }, r: "爸妈很喜欢附近的公园，但吃不惯面包，三个月后还是回去了。" },
@@ -1095,3 +1095,13 @@ LIFE.autos = LIFE.autos.concat([
   { id: "f_oldest", once: 1, ic: "🏅", g: "people", cond: function (S) { return yr(S) >= 2052 && S.job >= 1 && S.y >= 20; }, t: "你成了组里在德国待得最久的人。新同事把你当成了活的德国生活路标。", fx: { h: 5, n: 4 } },
   { id: "f_mars", once: 1, ic: "🚀", g: "life", cond: function (S) { return yr(S) >= 2055; }, t: "新闻说第一批人类要去火星了。你想：再远，也不过是又一次「来都来了」。", fx: { h: 3 } }
 ]);
+
+/* v9 age gates (L, 2026-12-21: "60 岁还在讨论买车，60 岁还在被抢功劳").
+   [youngest, oldest] age at which a choice or auto may appear; game.js lifeOk() checks this table before cond.
+   Career moves stop in the 50s, first licence / first car by the late 50s, no more WG after 40. */
+LIFE.ages = {
+  hunt: [0, 58], path: [0, 52], startup: [0, 55], move: [0, 55], moveCity: [0, 58], grind: [0, 60],
+  credit: [0, 52], headhunt: [0, 57], kurs: [0, 60], speech: [0, 62], layoff: [0, 63],
+  license: [0, 52], car: [0, 55], car2: [0, 60], buy: [0, 58], wgDrama: [0, 40],
+  tax1: [0, 45], depWork: [0, 55], conference: [0, 58], intern: [28, 64], pollen: [0, 45]
+};

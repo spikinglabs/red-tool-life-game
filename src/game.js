@@ -197,7 +197,11 @@
   }
 
   /* ----- life mode planning ----- */
-  function lifeOk(x) { try { return x.cond(run); } catch (e) { return false; } }
+  function lifeOk(x) {
+    var g = x.id && L.ages && L.ages[x.id];
+    if (g && (run.age < g[0] || run.age > g[1])) return false;
+    try { return x.cond(run); } catch (e) { return false; }
+  }
   function planYearLife() {
     var rng = run.rng, q = [];
     q.push({ type: "divider", t: (2026 + run.y) + " · " + run.age + " 岁", sub: "在德国第 " + (run.y + 1) + " 年" });
@@ -859,6 +863,8 @@
       '<div class="end-btns">' +
       '<button class="btn big" data-act="save" hidden>保存全部卡片到相册</button>' +
       '<button class="btn big alt" data-act="post" hidden>发笔记晒结局（多图）</button>' +
+      '<button class="btn big" data-act="dl" hidden>下载全部 ' + run.cards.length + ' 张卡片</button>' +
+      '<button class="btn big alt" data-act="share" hidden>分享卡片（多图）</button>' +
       '<button class="btn" data-act="chart" data-k="m">📈 看这' + (run.mode === "life" ? "些年" : "一年") + '的数值曲线</button>' +
       '<button class="btn big" data-act="new" data-mode="' + run.mode + '">再闯一次 →</button>' +
       '<button class="btn ghost" data-act="new" data-mode="' + (run.mode === "life" ? "year" : "life") + '">' + (run.mode === "life" ? "试试「落地第一年」" : "试试「德漂人生」长线模式") + "</button>" +
@@ -871,6 +877,12 @@
       "</main>" + foot(), "s-end");
     tool(9420, ["saveImageToPhotosAlbum"]).then(function (t) { if (t) app.querySelector('[data-act="save"]').hidden = false; });
     tool(9430, ["postNote"]).then(function (t) { if (t) app.querySelector('[data-act="post"]').hidden = false; });
+    /* Web version (no 小工具 container): offer real downloads with distinct file names, and the system share sheet when it takes files. */
+    (function () {
+      if (window.xhs && window.xhs.miniTool) return;
+      var dl = app.querySelector('[data-act="dl"]'); if (dl) dl.hidden = false;
+      try { var f = cardFiles(); var sh = app.querySelector('[data-act="share"]'); if (sh && navigator.canShare && navigator.canShare({ files: f })) sh.hidden = false; } catch (e) { /* no file sharing */ }
+    })();
   }
 
   function cardImage(e) {
@@ -1074,6 +1086,29 @@
     if (typeof t.writeTempFile === "function") { var r = await t.writeTempFile({ data: data }); if (r && r.filePath) return r.filePath; }
     return data;
   }
+  var CARD_KEYS = ["ending", "start-vs-end", "curves", "moments"];
+  function cardName(i) { return "laidoulaile-deguo-" + run.code + "-" + (i + 1) + "-" + (CARD_KEYS[i] || "card") + ".png"; }
+  function dataBlob(data) {
+    var b = atob(data.split(",")[1]), u = new Uint8Array(b.length);
+    for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+    return new Blob([u], { type: "image/png" });
+  }
+  function cardFiles() { return allCards().map(function (d, i) { return new File([dataBlob(d)], cardName(i), { type: "image/png" }); }); }
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  async function downloadCards() {
+    var cards = allCards();
+    for (var i = 0; i < cards.length; i++) {
+      var url = URL.createObjectURL(dataBlob(cards[i])), a = document.createElement("a");
+      a.href = url; a.download = cardName(i); a.style.display = "none"; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(URL.revokeObjectURL.bind(URL, url), 60000);
+      await wait(400);
+    }
+    toast("已开始下载 " + cards.length + " 张卡片，浏览器问是否允许多个下载时选允许");
+  }
+  async function shareCards() {
+    try { await navigator.share({ files: cardFiles(), title: NAME, text: "我在德国活成了「" + run.ended.name + "」，挑战码 " + run.code }); }
+    catch (e) { if (!e || e.name !== "AbortError") toast("没打开分享，可以点「下载全部卡片」"); }
+  }
   async function saveCard() {
     var t = await tool(9420, ["saveImageToPhotosAlbum"]); if (!t) return;
     try {
@@ -1145,6 +1180,8 @@
     }
     if (a === "save") return saveCard();
     if (a === "post") return postCard();
+    if (a === "dl") return downloadCards();
+    if (a === "share") return shareCards();
   });
 
   if (window.NodeList && !NodeList.prototype.forEach) NodeList.prototype.forEach = Array.prototype.forEach;
